@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circuit Lab — Workshop DIY</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Amiri&family=Noto+Kufi+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   CSS VARIABLES & THEME
+   ═══════════════════════════════════════════ */
+:root {
+  --bg: #020617;
+  --bg2: #0a0f1e;
+  --bg3: #0f172a;
+  --card: rgba(15,23,42,0.96);
+  --card-hover: rgba(20,30,55,0.98);
+  --border: rgba(148,163,184,0.2);
+  --border-bright: rgba(148,163,184,0.4);
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --accent: #22c55e;
+  --accent2: #3b82f6;
+  --accent-soft: rgba(34,197,94,0.12);
+  --accent-strong: rgba(34,197,94,0.7);
+  --danger: #f87171;
+  --warn: #fbbf24;
+  --success: #22c55e;
+  --font: 'Outfit', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'SF Mono', monospace;
+  --font-ar: 'Noto Kufi Arabic', sans-serif;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 24px 60px rgba(0,0,0,0.5);
+  --transition: .2s cubic-bezier(.4,0,.2,1);
+  --glow-green: 0 0 20px rgba(34,197,94,0.3);
+  --glow-blue: 0 0 20px rgba(59,130,246,0.3);
+
+  /* Breadboard */
+  --bb-bg: #e8e0d0;
+  --bb-hole: #2a2520;
+  --bb-rail-red: #ff4444;
+  --bb-rail-blue: #4488ff;
+  --bb-gap: #c8b898;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background:
+    radial-gradient(ellipse at 15% 5%, rgba(34,197,94,0.12), transparent 50%),
+    radial-gradient(ellipse at 85% 95%, rgba(59,130,246,0.1), transparent 50%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+[dir="rtl"] { direction: rtl; text-align: right; }
+[dir="rtl"] .mono { direction: ltr; text-align: left; }
+
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.5); border-radius:3px; }
+
+a { color: var(--accent); text-decoration: none; }
+
+/* ═══════════════════════════════════════════
+   BISMILLAH
+   ═══════════════════════════════════════════ */
+.bismillah {
+  position: fixed; top:3px; left:0; right:0;
+  text-align:center; font-family:'Amiri',serif; font-size:11px;
+  color: rgba(180,200,220,0.2); pointer-events:none; z-index:9999;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER
+   ═══════════════════════════════════════════ */
+.header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 10px 20px;
+  background:
+    radial-gradient(circle at top left, rgba(34,197,94,0.08), transparent 50%),
+    rgba(2,6,23,0.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  position:sticky; top:0; z-index:100;
+}
+
+.logo { display:flex; align-items:center; gap:12px; }
+.logo img { width:44px; height:44px; border-radius:10px; }
+.logo-text { display:flex; flex-direction:column; }
+.logo-title {
+  font-size: 1.1rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;
+  background: linear-gradient(135deg, #10b981, #3b82f6, #a855f7, #ec4899, #10b981);
+  background-size:300% 300%;
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  animation: gradShift 6s ease infinite;
+}
+.logo-sub { font-size:0.68rem; color:var(--text3); letter-spacing:0.1em; }
+@keyframes gradShift { 0%,100%{background-position:0 50%} 50%{background-position:100% 50%} }
+
+.header-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+
+.mode-toggle {
+  display:flex; gap:2px; padding:3px;
+  background: rgba(15,23,42,0.9); border:1px solid var(--border);
+  border-radius:999px;
+}
+.mode-btn {
+  padding:5px 12px; border-radius:999px; font-size:0.72rem; font-weight:600;
+  background:transparent; color:var(--text3); border:none; cursor:pointer;
+  font-family:var(--font); letter-spacing:0.05em; transition: all var(--transition);
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, #22c55e, #4ade80); color:#052e16;
+  box-shadow: 0 0 12px rgba(34,197,94,0.3);
+}
+.mode-btn:hover:not(.active) { color:var(--text); }
+
+.lang-btn, .theme-btn {
+  width:32px; height:32px; border-radius:999px;
+  background: rgba(15,23,42,0.9); border:1px solid var(--border);
+  color:var(--text2); font-size:0.8rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font); transition: all var(--transition);
+}
+.lang-btn:hover, .theme-btn:hover {
+  border-color: var(--accent); color:var(--accent);
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════ */
+.nav {
+  display:flex; gap:3px; padding:6px 20px;
+  background: rgba(2,6,23,0.85); border-bottom:1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.nav-btn {
+  padding:7px 18px; border-radius:999px; font-size:0.8rem; font-weight:600;
+  background:transparent; color:var(--text3); border:1px solid transparent;
+  cursor:pointer; font-family:var(--font); letter-spacing:0.06em;
+  transition: all var(--transition); display:flex; align-items:center; gap:6px;
+}
+.nav-btn.active {
+  background: linear-gradient(135deg, #22c55e, #4ade80); color:#052e16;
+  border-color: rgba(34,197,94,0.9);
+  box-shadow: 0 0 14px rgba(34,197,94,0.25);
+}
+.nav-btn:hover:not(.active) { background:rgba(15,23,42,0.8); color:var(--text); border-color:var(--border); }
+
+/* ═══════════════════════════════════════════
+   PAGES
+   ═══════════════════════════════════════════ */
+.page { display:none; animation: fadeUp .35s ease; }
+.page.active { display:block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* ═══════════════════════════════════════════
+   HOME PAGE
+   ═══════════════════════════════════════════ */
+.home { padding:40px 20px; max-width:1100px; margin:0 auto; }
+.hero { text-align:center; padding:30px 0 40px; }
+.hero h1 {
+  font-size:2.6rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase;
+  background: linear-gradient(135deg, #10b981, #3b82f6, #a855f7, #ec4899, #10b981);
+  background-size:300% 300%;
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  animation: gradShift 6s ease infinite;
+  margin-bottom:10px;
+}
+.hero p { color:var(--text2); font-size:1.05rem; letter-spacing:0.03em; margin-bottom:30px; }
+.hero-cards { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+
+.hero-card {
+  flex:1; min-width:200px; max-width:300px; padding:28px 24px;
+  background:
+    radial-gradient(circle at top left, rgba(15,23,42,0.98), var(--bg));
+  border:1px solid var(--border); border-radius:var(--radius);
+  text-align:center; cursor:pointer; transition:all var(--transition);
+  position:relative; overflow:hidden;
+}
+.hero-card::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(135deg, rgba(34,197,94,0.04), transparent 60%);
+}
+.hero-card:hover {
+  border-color:var(--accent); transform:translateY(-4px);
+  box-shadow: 0 0 0 1px var(--accent-strong), var(--shadow);
+}
+.hero-card .hc-icon { font-size:2.6rem; margin-bottom:14px; }
+.hero-card h3 {
+  font-size:0.95rem; letter-spacing:0.08em; text-transform:uppercase;
+  font-weight:700; margin-bottom:6px;
+}
+.hero-card p { color:var(--text2); font-size:0.8rem; line-height:1.5; }
+
+.features-row {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:12px; margin-top:30px;
+}
+.feat-item {
+  padding:18px; background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius-sm); position:relative; overflow:hidden;
+}
+.feat-item::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(135deg,rgba(15,23,42,0.6),transparent 60%); mix-blend-mode:soft-light;
+}
+.feat-item .fi { font-size:1.3rem; margin-bottom:6px; }
+.feat-item h4 { font-size:0.82rem; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:3px; font-weight:600; }
+.feat-item p { font-size:0.75rem; color:var(--text2); }
+
+/* ═══════════════════════════════════════════
+   BUILD PAGE — MAIN CIRCUIT BUILDER
+   ═══════════════════════════════════════════ */
+.build-page { display:flex; flex-direction:column; height:calc(100vh - 90px); }
+
+/* View Switcher */
+.view-switcher {
+  display:flex; align-items:center; gap:3px;
+  padding:6px 16px;
+  background: rgba(10,15,30,0.95);
+  border-bottom:1px solid var(--border);
+}
+.view-tab {
+  padding:6px 16px; border-radius:999px; font-size:0.76rem; font-weight:600;
+  background:transparent; color:var(--text3); border:1px solid transparent;
+  cursor:pointer; font-family:var(--font); letter-spacing:0.05em;
+  transition: all var(--transition); display:flex; align-items:center; gap:5px;
+}
+.view-tab.active {
+  background: rgba(34,197,94,0.12); color:var(--accent);
+  border-color: rgba(34,197,94,0.3);
+}
+.view-tab:hover:not(.active) { color:var(--text2); background:rgba(15,23,42,0.6); }
+
+.view-spacer { flex:1; }
+
+.sim-btn {
+  padding:7px 20px; border-radius:999px; font-size:0.8rem; font-weight:700;
+  background: linear-gradient(135deg, #22c55e, #4ade80); color:#052e16;
+  border:1px solid rgba(34,197,94,0.9); cursor:pointer; font-family:var(--font);
+  letter-spacing:0.06em; display:flex; align-items:center; gap:6px;
+  box-shadow: 0 0 20px rgba(34,197,94,0.25), 0 4px 15px rgba(34,197,94,0.2);
+  transition: all var(--transition);
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+.sim-btn:hover { transform:translateY(-1px); box-shadow: 0 0 30px rgba(34,197,94,0.4), 0 8px 25px rgba(34,197,94,0.3); }
+.sim-btn.running {
+  background: linear-gradient(135deg, #ef4444, #f87171); border-color:rgba(239,68,68,0.8);
+  box-shadow: 0 0 20px rgba(239,68,68,0.3); animation:none;
+}
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 20px rgba(34,197,94,0.2), 0 4px 15px rgba(34,197,94,0.15); }
+  50% { box-shadow: 0 0 30px rgba(34,197,94,0.4), 0 4px 20px rgba(34,197,94,0.3); }
+}
+
+.toolbar-btns { display:flex; gap:3px; margin-left:10px; }
+.tool-btn {
+  width:30px; height:30px; border-radius:8px;
+  background:rgba(15,23,42,0.8); border:1px solid var(--border);
+  color:var(--text3); font-size:0.85rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font); transition:all var(--transition);
+}
+.tool-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(34,197,94,0.08); }
+.tool-btn.active { background:rgba(34,197,94,0.15); border-color:var(--accent); color:var(--accent); }
+
+/* Build Layout */
+.build-layout {
+  display:flex; flex:1; min-height:0; overflow:hidden;
+}
+
+/* Parts Panel */
+.parts-panel {
+  width:200px; min-width:200px;
+  background: rgba(5,10,20,0.95);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+.parts-header {
+  padding:10px 12px; font-size:0.7rem; font-weight:700;
+  letter-spacing:0.1em; text-transform:uppercase; color:var(--text2);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.parts-search {
+  margin:8px; padding:6px 10px; border-radius:999px;
+  background:rgba(15,23,42,0.9); border:1px solid var(--border);
+  color:var(--text); font-size:0.75rem; font-family:var(--font);
+  width:calc(100% - 16px); outline:none;
+}
+.parts-search:focus { border-color:var(--accent); }
+.parts-search::placeholder { color:var(--text3); }
+
+.parts-list {
+  flex:1; overflow-y:auto; padding:4px 8px 8px;
+}
+.parts-category {
+  margin-bottom:6px;
+}
+.parts-cat-title {
+  font-size:0.65rem; font-weight:700; letter-spacing:0.1em;
+  text-transform:uppercase; color:var(--accent); padding:6px 6px 3px;
+  cursor:pointer; display:flex; align-items:center; gap:4px;
+  user-select:none;
+}
+.parts-cat-title::before { content:"▸"; font-size:0.7rem; transition:transform .2s; }
+.parts-category.open .parts-cat-title::before { transform:rotate(90deg); }
+.parts-cat-items { display:none; }
+.parts-category.open .parts-cat-items { display:block; }
+
+.part-item {
+  display:flex; align-items:center; gap:8px; padding:7px 8px;
+  border-radius:var(--radius-sm); cursor:grab; transition:all var(--transition);
+  border:1px solid transparent; margin:2px 0;
+}
+.part-item:hover {
+  background:rgba(34,197,94,0.06); border-color:rgba(34,197,94,0.15);
+}
+.part-item:active { cursor:grabbing; }
+.part-icon {
+  width:36px; height:36px; border-radius:8px;
+  background: rgba(15,23,42,0.9); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem; flex-shrink:0;
+}
+.part-info { flex:1; min-width:0; }
+.part-name { font-size:0.78rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.part-desc { font-size:0.62rem; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Workspace */
+.workspace-container {
+  flex:1; position:relative; overflow:hidden;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(15,23,42,0.5), transparent 60%),
+    var(--bg2);
+}
+
+.workspace {
+  width:100%; height:100%; position:relative;
+  cursor:default;
+}
+
+/* Grid dots */
+.workspace-grid {
+  position:absolute; inset:0;
+  background-image: radial-gradient(circle, rgba(100,116,139,0.15) 1px, transparent 1px);
+  background-size: 20px 20px;
+  pointer-events:none;
+}
+
+/* Empty state */
+.workspace-empty {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; pointer-events:none;
+  opacity:0.6; transition: opacity .3s;
+}
+.workspace-empty.hidden { opacity:0; }
+.workspace-empty .we-icon { font-size:3rem; margin-bottom:12px; animation:float 3s ease-in-out infinite; }
+.workspace-empty p { font-size:0.9rem; color:var(--text3); }
+.workspace-empty .we-arrow { font-size:1.5rem; margin-top:10px; animation:bounceLeft 1.5s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes bounceLeft { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-8px)} }
+
+/* Breadboard */
+.breadboard {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  background: var(--bb-bg);
+  border-radius:6px; padding:8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+  user-select:none;
+}
+.bb-label {
+  font-size:8px; font-weight:700; color:rgba(0,0,0,0.35);
+  text-align:center; letter-spacing:0.1em; font-family:var(--mono);
+}
+.bb-rail {
+  display:grid; gap:2px; padding:3px 0;
+}
+.bb-rail.power { border-bottom:2px solid var(--bb-rail-red); }
+.bb-rail.ground { border-bottom:2px solid var(--bb-rail-blue); }
+.bb-main {
+  display:flex; flex-direction:column; gap:0;
+}
+.bb-gap {
+  height:12px; background:var(--bb-gap); margin:2px 0;
+  border-radius:2px; display:flex; align-items:center; justify-content:center;
+}
+.bb-gap-text { font-size:6px; color:rgba(0,0,0,0.25); letter-spacing:3px; font-family:var(--mono); }
+.bb-row {
+  display:grid; gap:2px;
+}
+.bb-hole {
+  width:10px; height:10px; border-radius:50%;
+  background: var(--bb-hole);
+  border:1px solid rgba(0,0,0,0.15);
+  cursor:pointer; transition: all .1s;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+}
+.bb-hole:hover {
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(34,197,94,0.5), inset 0 1px 2px rgba(0,0,0,0.2);
+  transform:scale(1.2);
+}
+.bb-hole.occupied {
+  background: #f59e0b;
+  box-shadow: 0 0 4px rgba(245,158,11,0.4);
+}
+.bb-hole.wire-start {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(34,197,94,0.6);
+  animation: wirePulse 1s ease infinite;
+}
+@keyframes wirePulse { 0%,100%{box-shadow:0 0 8px rgba(34,197,94,0.6)} 50%{box-shadow:0 0 16px rgba(34,197,94,0.9)} }
+
+.bb-col-labels {
+  display:grid; gap:2px; padding:1px 0;
+}
+.bb-col-label {
+  font-size:6px; color:rgba(0,0,0,0.3); text-align:center;
+  font-family:var(--mono); font-weight:600;
+}
+.bb-row-label {
+  font-size:6px; color:rgba(0,0,0,0.3); font-family:var(--mono);
+  font-weight:600; display:flex; align-items:center; padding:0 2px;
+}
+
+/* Placed Components on Workspace */
+.placed-component {
+  position:absolute; cursor:move; user-select:none;
+  display:flex; flex-direction:column; align-items:center;
+  transition: box-shadow .2s;
+  z-index:10;
+}
+.placed-component:hover { z-index:20; }
+.placed-component.selected {
+  filter: drop-shadow(0 0 8px rgba(34,197,94,0.6));
+}
+.comp-body {
+  padding:6px 10px; border-radius:8px;
+  background: rgba(15,23,42,0.95);
+  border:1px solid var(--border);
+  display:flex; align-items:center; gap:6px;
+  font-size:0.75rem; font-weight:600;
+  min-width:60px; justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.comp-body .comp-icon { font-size:1.1rem; }
+.comp-body .comp-label { font-size:0.68rem; color:var(--text2); }
+.placed-component.selected .comp-body {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(34,197,94,0.2);
+}
+
+/* Component pins */
+.comp-pin {
+  width:8px; height:8px; border-radius:50%;
+  background:#555; border:1px solid #333;
+  cursor:crosshair; transition:all .15s;
+  position:absolute;
+}
+.comp-pin:hover {
+  background:var(--accent); transform:scale(1.4);
+  box-shadow: 0 0 8px rgba(34,197,94,0.6);
+}
+.comp-pin.positive { background:#ef4444; border-color:#dc2626; }
+.comp-pin.negative { background:#333; border-color:#222; }
+
+/* Wires on SVG overlay */
+.wires-svg {
+  position:absolute; inset:0; pointer-events:none; z-index:5;
+}
+.wire-line {
+  stroke-width:2.5; stroke-linecap:round; fill:none;
+  filter: drop-shadow(0 0 2px rgba(0,0,0,0.3));
+}
+.wire-line.active {
+  stroke-dasharray: 6 3;
+  animation: wireFlow .8s linear infinite;
+}
+@keyframes wireFlow { to { stroke-dashoffset: -9; } }
+
+/* LED glow effect */
+.led-glow {
+  position:absolute; border-radius:50%;
+  pointer-events:none; z-index:15;
+  animation: ledPulse 1.5s ease-in-out infinite;
+}
+@keyframes ledPulse { 0%,100%{opacity:0.7} 50%{opacity:1} }
+
+/* Inspector Panel */
+.inspector {
+  width:220px; min-width:220px;
+  background:rgba(5,10,20,0.95);
+  border-left:1px solid var(--border);
+  display:none; flex-direction:column; overflow-y:auto;
+}
+.inspector.open { display:flex; }
+.inspector-header {
+  padding:12px 14px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.inspector-title {
+  font-size:0.72rem; font-weight:700; letter-spacing:0.08em;
+  text-transform:uppercase; color:var(--text2);
+}
+.inspector-close {
+  width:24px; height:24px; border-radius:6px; background:rgba(15,23,42,0.8);
+  border:1px solid var(--border); color:var(--text3); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; font-size:0.8rem;
+  transition:all var(--transition);
+}
+.inspector-close:hover { border-color:var(--danger); color:var(--danger); }
+
+.inspector-body { padding:12px 14px; }
+.insp-section { margin-bottom:14px; }
+.insp-label {
+  font-size:0.65rem; font-weight:700; letter-spacing:0.08em;
+  text-transform:uppercase; color:var(--text3); margin-bottom:6px;
+}
+.insp-comp-preview {
+  display:flex; align-items:center; gap:10px; padding:10px;
+  background:rgba(15,23,42,0.6); border-radius:var(--radius-sm);
+  border:1px solid var(--border); margin-bottom:12px;
+}
+.insp-comp-icon { font-size:1.8rem; }
+.insp-comp-info h3 { font-size:0.85rem; font-weight:700; }
+.insp-comp-info p { font-size:0.68rem; color:var(--text3); }
+
+.insp-slider-row {
+  display:flex; align-items:center; gap:8px; margin-bottom:8px;
+}
+.insp-slider-label { font-size:0.72rem; color:var(--text2); min-width:60px; }
+.insp-slider {
+  flex:1; -webkit-appearance:none; height:4px; border-radius:2px;
+  background:rgba(30,41,59,0.8); outline:none;
+}
+.insp-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+  background:var(--accent); cursor:pointer;
+  box-shadow:0 0 6px rgba(34,197,94,0.4);
+}
+.insp-slider-val {
+  font-size:0.7rem; color:var(--accent); font-family:var(--mono);
+  min-width:40px; text-align:right;
+}
+
+.insp-color-row { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+.insp-color-swatch {
+  width:24px; height:24px; border-radius:6px; cursor:pointer;
+  border:2px solid transparent; transition:all .15s;
+}
+.insp-color-swatch:hover { transform:scale(1.15); }
+.insp-color-swatch.active { border-color:#fff; box-shadow:0 0 8px rgba(255,255,255,0.3); }
+
+.insp-btn {
+  width:100%; padding:8px; border-radius:999px;
+  font-size:0.75rem; font-weight:600; cursor:pointer;
+  font-family:var(--font); transition:all var(--transition);
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.insp-btn-learn {
+  background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3);
+  color:var(--accent2);
+}
+.insp-btn-learn:hover { background:rgba(59,130,246,0.2); }
+.insp-btn-delete {
+  background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2);
+  color:var(--danger); margin-top:6px;
+}
+.insp-btn-delete:hover { background:rgba(239,68,68,0.15); }
+
+/* ═══════════════════════════════════════════
+   SPARKY BAR
+   ═══════════════════════════════════════════ */
+.sparky-bar {
+  display:flex; align-items:center; gap:10px;
+  padding:8px 16px;
+  background:
+    radial-gradient(circle at left, rgba(34,197,94,0.06), transparent 40%),
+    rgba(5,10,20,0.95);
+  border-top:1px solid var(--border);
+}
+.sparky-avatar {
+  width:32px; height:32px; border-radius:50%;
+  background:linear-gradient(135deg, rgba(34,197,94,0.2), rgba(59,130,246,0.2));
+  border:1px solid rgba(34,197,94,0.3);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem; flex-shrink:0;
+  box-shadow: 0 0 12px rgba(34,197,94,0.15);
+}
+.sparky-msg {
+  flex:1; font-size:0.78rem; color:var(--text2); line-height:1.4;
+}
+.sparky-msg strong { color:var(--accent); font-weight:600; }
+.sparky-hint-btn {
+  padding:5px 14px; border-radius:999px; font-size:0.72rem; font-weight:600;
+  background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.25);
+  color:var(--accent2); cursor:pointer; font-family:var(--font);
+  transition:all var(--transition); white-space:nowrap;
+}
+.sparky-hint-btn:hover { background:rgba(59,130,246,0.2); }
+
+/* ═══════════════════════════════════════════
+   LEARN PAGE
+   ═══════════════════════════════════════════ */
+.learn-page { max-width:1200px; margin:0 auto; padding:20px; }
+.learn-layout { display:grid; grid-template-columns:240px 1fr; gap:16px; min-height:70vh; }
+@media(max-width:900px) { .learn-layout{grid-template-columns:1fr} }
+
+.lesson-sidebar {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  padding:12px; overflow-y:auto; max-height:80vh;
+}
+.ls-module {
+  font-size:0.65rem; font-weight:700; letter-spacing:0.12em;
+  text-transform:uppercase; color:var(--accent); margin:14px 0 5px;
+}
+.ls-module:first-child { margin-top:0; }
+.ls-item {
+  display:flex; align-items:center; gap:8px; padding:7px 10px;
+  border-radius:999px; cursor:pointer; font-size:0.78rem; color:var(--text2);
+  border:1px solid transparent; margin:2px 0; transition:all var(--transition);
+}
+.ls-item:hover { background:rgba(15,23,42,0.7); color:var(--text); border-color:var(--border); }
+.ls-item.active {
+  background:linear-gradient(135deg,#22c55e,#4ade80); color:#052e16; font-weight:600;
+  border-color:rgba(34,197,94,0.9); box-shadow:0 0 10px rgba(34,197,94,0.2);
+}
+.ls-num {
+  width:20px; height:20px; border-radius:50%; background:var(--bg3);
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.65rem; font-weight:700; color:var(--text3); flex-shrink:0;
+}
+.ls-item.active .ls-num { background:rgba(0,0,0,0.2); color:#fff; }
+.ls-item.completed .ls-num { background:var(--success); color:#fff; }
+.ls-item.completed { color:var(--success); }
+
+.lesson-main { display:flex; flex-direction:column; gap:14px; }
+.lesson-card {
+  padding:20px; background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); position:relative; overflow:hidden;
+}
+.lesson-card::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(130deg,rgba(34,197,94,0.05),transparent 60%);
+}
+.lesson-card h2 {
+  font-size:1.2rem; font-weight:700; letter-spacing:0.04em;
+  text-transform:uppercase; margin-bottom:6px;
+}
+.lesson-card .lc-desc { color:var(--text2); font-size:0.85rem; }
+.lesson-card .lc-progress {
+  height:4px; background:rgba(15,23,42,0.8); border-radius:2px;
+  margin-top:12px; overflow:hidden; border:1px solid rgba(30,41,59,0.5);
+}
+.lesson-card .lc-bar {
+  height:100%; background:linear-gradient(90deg,#22c55e,#4ade80); border-radius:2px;
+  box-shadow:0 0 6px rgba(34,197,94,0.4); transition:width .5s ease;
+}
+
+.lesson-content-area {
+  padding:24px; background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); min-height:300px;
+}
+.lesson-content-area h3 { margin-bottom:12px; font-size:1rem; }
+.lesson-content-area p { color:var(--text2); font-size:0.88rem; line-height:1.7; margin-bottom:12px; }
+
+.concept-visual {
+  padding:20px; background:rgba(15,23,42,0.6); border:1px solid var(--border);
+  border-radius:var(--radius-sm); margin:16px 0; text-align:center;
+}
+.concept-visual .cv-icon { font-size:3rem; margin-bottom:10px; }
+
+/* ═══════════════════════════════════════════
+   MY LAB PAGE
+   ═══════════════════════════════════════════ */
+.mylab-page { max-width:1100px; margin:0 auto; padding:20px; }
+.mylab-header { margin-bottom:24px; }
+.mylab-header h2 {
+  font-size:1.4rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;
+  margin-bottom:4px;
+}
+.mylab-header p { color:var(--text2); font-size:0.88rem; }
+
+.mylab-sections { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media(max-width:800px) { .mylab-sections{grid-template-columns:1fr} }
+
+.mylab-card {
+  padding:20px; background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); position:relative; overflow:hidden;
+}
+.mylab-card::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(135deg,rgba(15,23,42,0.6),transparent 60%); mix-blend-mode:soft-light;
+}
+.mylab-card h3 {
+  font-size:0.85rem; font-weight:700; letter-spacing:0.08em;
+  text-transform:uppercase; margin-bottom:12px; display:flex;
+  align-items:center; gap:8px;
+}
+
+.project-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.project-thumb {
+  aspect-ratio:4/3; border-radius:var(--radius-sm);
+  background:rgba(15,23,42,0.8); border:1px solid var(--border);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; transition:all var(--transition); padding:10px;
+}
+.project-thumb:hover { border-color:var(--accent); transform:translateY(-2px); }
+.project-thumb .pt-icon { font-size:1.5rem; margin-bottom:6px; }
+.project-thumb .pt-name { font-size:0.68rem; color:var(--text2); text-align:center; }
+.project-thumb.new-project {
+  border-style:dashed; border-color:rgba(34,197,94,0.3);
+}
+.project-thumb.new-project:hover { background:rgba(34,197,94,0.05); }
+
+.badge-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.badge-item {
+  display:flex; align-items:center; gap:6px; padding:6px 12px;
+  border-radius:999px; background:rgba(15,23,42,0.8);
+  border:1px solid var(--border); font-size:0.72rem;
+}
+.badge-item .bi-icon { font-size:1rem; }
+.badge-item.earned { border-color:var(--accent); background:rgba(34,197,94,0.08); }
+.badge-item.earned .bi-name { color:var(--accent); font-weight:600; }
+.badge-item.locked { opacity:0.4; }
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════ */
+
+/* 3D View Canvas */
+#three-canvas {
+  position:absolute; inset:0; z-index:50;
+  display:none; cursor:grab;
+}
+#three-canvas:active { cursor:grabbing; }
+.view-3d-overlay {
+  position:absolute; bottom:12px; left:50%; transform:translateX(-50%);
+  z-index:60; display:none; gap:6px; align-items:center;
+}
+.view-3d-overlay.visible { display:flex; }
+.v3d-chip {
+  padding:5px 14px; border-radius:999px; font-size:0.72rem; font-weight:600;
+  background:rgba(2,6,23,0.85); border:1px solid var(--border);
+  color:var(--text2); font-family:var(--font); backdrop-filter:blur(10px);
+  letter-spacing:0.04em;
+}
+.v3d-btn {
+  padding:5px 12px; border-radius:999px; font-size:0.72rem; font-weight:600;
+  background:rgba(2,6,23,0.85); border:1px solid var(--border);
+  color:var(--text2); font-family:var(--font); cursor:pointer;
+  backdrop-filter:blur(10px); transition:all var(--transition);
+}
+.v3d-btn:hover { border-color:var(--accent); color:var(--accent); }
+.v3d-btn.active { background:rgba(34,197,94,0.15); border-color:var(--accent); color:var(--accent); }
+
+@media(max-width:768px) {
+  .parts-panel { width:160px; min-width:160px; }
+  .hero h1 { font-size:1.8rem; }
+  .header { padding:8px 12px; }
+  .build-layout { flex-direction:column; }
+  .parts-panel { width:100%; min-width:100%; height:120px; border-right:none; border-bottom:1px solid var(--border); }
+  .parts-list { display:flex; overflow-x:auto; flex-wrap:nowrap; gap:6px; }
+  .parts-category { min-width:max-content; }
+  .inspector { width:100%; min-width:100%; max-height:200px; border-left:none; border-top:1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+
+<div class="bismillah">بسم الله الرحمن الرحيم</div>
+
+<!-- ═══════════════════════════════════════════
+     HEADER
+     ═══════════════════════════════════════════ -->
+<header class="header">
+  <div class="logo">
+    <img src="" alt="CL" id="logo-img" onerror="this.style.display='none'">
+    <div class="logo-text">
+      <div class="logo-title" id="app-title">Circuit Lab</div>
+      <div class="logo-sub" id="app-sub">WORKSHOP DIY</div>
+    </div>
+  </div>
+  <div class="header-controls">
+    <div class="mode-toggle" id="mode-toggle">
+      <button class="mode-btn active" data-mode="newbie" onclick="setMode('newbie')">🌱</button>
+      <button class="mode-btn" data-mode="explorer" onclick="setMode('explorer')">🔭</button>
+      <button class="mode-btn" data-mode="advanced" onclick="setMode('advanced')">🚀</button>
+    </div>
+    <button class="lang-btn" id="lang-btn" onclick="cycleLang()" title="Language">EN</button>
+    <button class="theme-btn" id="theme-btn" onclick="toggleNight()" title="Day/Night">🌙</button>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════
+     NAVIGATION
+     ═══════════════════════════════════════════ -->
+<nav class="nav" id="main-nav">
+  <button class="nav-btn active" data-page="home" onclick="goPage('home')">
+    <span>🏠</span> <span class="nav-label" data-i18n="home">Home</span>
+  </button>
+  <button class="nav-btn" data-page="build" onclick="goPage('build')">
+    <span>🔨</span> <span class="nav-label" data-i18n="build">Build</span>
+  </button>
+  <button class="nav-btn" data-page="learn" onclick="goPage('learn')">
+    <span>📚</span> <span class="nav-label" data-i18n="learn">Learn</span>
+  </button>
+  <button class="nav-btn" data-page="mylab" onclick="goPage('mylab')">
+    <span>🏆</span> <span class="nav-label" data-i18n="myLab">My Lab</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     HOME PAGE
+     ═══════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="home">
+    <div class="hero">
+      <h1 data-i18n="heroTitle">Circuit Lab</h1>
+      <p data-i18n="heroDesc">Build circuits. Learn electronics. Create the future.</p>
+      <div class="hero-cards">
+        <div class="hero-card" onclick="goPage('build')">
+          <div class="hc-icon">🔨</div>
+          <h3 data-i18n="buildTitle">Build</h3>
+          <p data-i18n="buildDesc">Drag components, wire them up, and bring your circuits to life</p>
+        </div>
+        <div class="hero-card" onclick="goPage('learn')">
+          <div class="hc-icon">📚</div>
+          <h3 data-i18n="learnTitle">Learn</h3>
+          <p data-i18n="learnDesc">Discover how electricity works with interactive lessons</p>
+        </div>
+        <div class="hero-card" onclick="goPage('mylab')">
+          <div class="hc-icon">🏆</div>
+          <h3 data-i18n="mylabTitle">My Lab</h3>
+          <p data-i18n="mylabDesc">Your saved projects, badges, and achievements</p>
+        </div>
+      </div>
+    </div>
+    <div class="features-row">
+      <div class="feat-item">
+        <div class="fi">⚡</div>
+        <h4 data-i18n="feat1T">Real Simulation</h4>
+        <p data-i18n="feat1D">LEDs glow, motors spin, buzzers sound</p>
+      </div>
+      <div class="feat-item">
+        <div class="fi">🍞</div>
+        <h4 data-i18n="feat2T">Fritzing Views</h4>
+        <p data-i18n="feat2D">Breadboard, Schematic, and PCB synced</p>
+      </div>
+      <div class="feat-item">
+        <div class="fi">🤖</div>
+        <h4 data-i18n="feat3T">Sparky Guides You</h4>
+        <p data-i18n="feat3D">Your robot companion explains everything</p>
+      </div>
+      <div class="feat-item">
+        <div class="fi">🌍</div>
+        <h4 data-i18n="feat4T">3 Languages</h4>
+        <p data-i18n="feat4D">English, Français, العربية</p>
+      </div>
+      <div class="feat-item">
+        <div class="fi">🔓</div>
+        <h4 data-i18n="feat5T">Everything Open</h4>
+        <p data-i18n="feat5D">No locks, no gates — explore freely</p>
+      </div>
+      <div class="feat-item">
+        <div class="fi">🎮</div>
+        <h4 data-i18n="feat6T">3 Modes</h4>
+        <p data-i18n="feat6D">Newbie, Explorer, Advanced — you choose</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     BUILD PAGE
+     ═══════════════════════════════════════════ -->
+<div class="page" id="page-build">
+  <div class="build-page">
+    <!-- View Switcher + Toolbar -->
+    <div class="view-switcher">
+      <button class="view-tab active" data-view="breadboard" onclick="setView('breadboard')">🍞 <span data-i18n="breadboard">Breadboard</span></button>
+      <button class="view-tab" data-view="schematic" onclick="setView('schematic')">📐 <span data-i18n="schematic">Schematic</span></button>
+      <button class="view-tab" data-view="pcb" onclick="setView('pcb')">🟩 <span data-i18n="pcb">PCB</span></button>
+      <button class="view-tab" data-view="3d" onclick="setView('3d')">🧊 <span data-i18n="view3d">3D</span></button>
+      <div class="view-spacer"></div>
+      <div class="toolbar-btns">
+        <button class="tool-btn" title="Undo" onclick="undo()">↩</button>
+        <button class="tool-btn" title="Redo" onclick="redo()">↪</button>
+        <button class="tool-btn" title="Rotate" onclick="rotateSelected()">🔄</button>
+        <button class="tool-btn" title="Delete" onclick="deleteSelected()">🗑</button>
+        <button class="tool-btn" id="grid-btn" title="Grid" onclick="toggleGrid()">⊞</button>
+      </div>
+      <button class="sim-btn" id="sim-btn" onclick="toggleSimulation()">
+        <span>⚡</span> <span data-i18n="powerOn">POWER ON</span>
+      </button>
+    </div>
+
+    <!-- Build Layout: Parts | Workspace | Inspector -->
+    <div class="build-layout">
+      <!-- Parts Panel -->
+      <div class="parts-panel" id="parts-panel">
+        <div class="parts-header">
+          <span data-i18n="parts">PARTS</span>
+          <span id="parts-count"></span>
+        </div>
+        <input class="parts-search" id="parts-search" data-i18n-placeholder="searchParts" placeholder="Search parts..." oninput="filterParts()">
+        <div class="parts-list" id="parts-list"></div>
+      </div>
+
+      <!-- Workspace -->
+      <div class="workspace-container" id="workspace-container">
+        <canvas id="three-canvas"></canvas>
+        <div class="view-3d-overlay" id="v3d-overlay">
+          <div class="v3d-chip" id="v3d-info">🧊 3D View</div>
+          <button class="v3d-btn" onclick="reset3DCamera()" title="Reset camera">⟲ Reset</button>
+          <button class="v3d-btn" id="v3d-auto" onclick="toggle3DAutoRotate()">↻ Spin</button>
+          <button class="v3d-btn" id="v3d-wire" onclick="toggle3DWireframe()">◇ Wire</button>
+        </div>
+        <div class="workspace" id="workspace"
+             onmousedown="wsMouseDown(event)"
+             onmousemove="wsMouseMove(event)"
+             onmouseup="wsMouseUp(event)">
+          <div class="workspace-grid" id="ws-grid"></div>
+          <svg class="wires-svg" id="wires-svg"></svg>
+          <div id="breadboard-area"></div>
+          <div id="components-area"></div>
+          <div class="workspace-empty" id="ws-empty">
+            <div class="we-icon">🔌</div>
+            <p data-i18n="dragHere">Drag a part here to start building!</p>
+            <div class="we-arrow">←</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inspector -->
+      <div class="inspector" id="inspector">
+        <div class="inspector-header">
+          <span class="inspector-title" data-i18n="inspector">INSPECTOR</span>
+          <button class="inspector-close" onclick="closeInspector()">✕</button>
+        </div>
+        <div class="inspector-body" id="inspector-body"></div>
+      </div>
+    </div>
+
+    <!-- Sparky Bar -->
+    <div class="sparky-bar" id="sparky-bar">
+      <div class="sparky-avatar">🤖</div>
+      <div class="sparky-msg" id="sparky-msg">
+        <strong>Sparky:</strong> <span id="sparky-text" data-i18n="sparkyWelcome">Hi! I'm Sparky! Drag a battery onto the board to start!</span>
+      </div>
+      <button class="sparky-hint-btn" onclick="sparkyHint()" data-i18n="hint">💡 Hint</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     LEARN PAGE
+     ═══════════════════════════════════════════ -->
+<div class="page" id="page-learn">
+  <div class="learn-page">
+    <div class="learn-layout">
+      <div class="lesson-sidebar" id="lesson-sidebar"></div>
+      <div class="lesson-main" id="lesson-main"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MY LAB PAGE
+     ═══════════════════════════════════════════ -->
+<div class="page" id="page-mylab">
+  <div class="mylab-page">
+    <div class="mylab-header">
+      <h2 data-i18n="mylabTitle">🏆 My Lab</h2>
+      <p data-i18n="mylabHeaderDesc">Your projects, achievements, and progress</p>
+    </div>
+    <div class="mylab-sections">
+      <div class="mylab-card">
+        <h3>📁 <span data-i18n="myProjects">My Projects</span></h3>
+        <div class="project-grid" id="project-grid">
+          <div class="project-thumb new-project" onclick="goPage('build')">
+            <div class="pt-icon">➕</div>
+            <div class="pt-name" data-i18n="newCircuit">New Circuit</div>
+          </div>
+        </div>
+      </div>
+      <div class="mylab-card">
+        <h3>🎖 <span data-i18n="badges">Badges</span></h3>
+        <div class="badge-grid" id="badge-grid"></div>
+      </div>
+      <div class="mylab-card">
+        <h3>📊 <span data-i18n="stats">Stats</span></h3>
+        <div id="stats-area"></div>
+      </div>
+      <div class="mylab-card">
+        <h3>📋 <span data-i18n="templates">Templates</span></h3>
+        <div class="project-grid" id="templates-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentPage = 'home';
+let currentMode = 'newbie';
+let currentLang = 'en';
+let currentView = 'breadboard';
+let simulating = false;
+let nightMode = false;
+let showGrid = true;
+
+// Circuit state
+let components = [];
+let wires = [];
+let selectedComp = null;
+let wireStart = null;
+let nextCompId = 1;
+let dragComp = null;
+let dragOffset = {x:0, y:0};
+let undoStack = [];
+let redoStack = [];
+
+// ═══════════════════════════════════════════
+// TRANSLATIONS
+// ═══════════════════════════════════════════
+const i18n = {
+  en: {
+    home:'Home', build:'Build', learn:'Learn', myLab:'My Lab',
+    heroTitle:'Circuit Lab', heroDesc:'Build circuits. Learn electronics. Create the future.',
+    buildTitle:'Build', buildDesc:'Drag components, wire them up, and bring your circuits to life',
+    learnTitle:'Learn', learnDesc:'Discover how electricity works with interactive lessons',
+    mylabTitle:'My Lab', mylabDesc:'Your saved projects, badges, and achievements',
+    feat1T:'Real Simulation', feat1D:'LEDs glow, motors spin, buzzers sound',
+    feat2T:'Fritzing Views', feat2D:'Breadboard, Schematic, and PCB synced',
+    feat3T:'Sparky Guides You', feat3D:'Your robot companion explains everything',
+    feat4T:'3 Languages', feat4D:'English, Français, العربية',
+    feat5T:'Everything Open', feat5D:'No locks, no gates — explore freely',
+    feat6T:'3 Modes', feat6D:'Newbie, Explorer, Advanced — you choose',
+    breadboard:'Breadboard', schematic:'Schematic', pcb:'PCB', view3d:'3D',
+    powerOn:'POWER ON', powerOff:'POWER OFF',
+    parts:'PARTS', searchParts:'Search parts...',
+    inspector:'INSPECTOR', hint:'💡 Hint',
+    dragHere:'Drag a part here to start building!',
+    sparkyWelcome:"Hi! I'm Sparky! Drag a battery onto the board to start!",
+    sparkyCircuitWorks:"Amazing! Your circuit is complete! Press POWER ON to see it work!",
+    sparkyNeedWire:"Almost! Connect your components with wires to complete the circuit.",
+    sparkyLedNeedResistor:"That LED needs a resistor to protect it! Add one in series.",
+    myProjects:'My Projects', badges:'Badges', stats:'Stats', templates:'Templates',
+    newCircuit:'New Circuit', mylabHeaderDesc:'Your projects, achievements, and progress',
+    // Component names
+    battery:'Battery', led:'LED', resistor:'Resistor', switch_:'Switch',
+    buzzer:'Buzzer', motor:'Motor', wire:'Wire', capacitor:'Capacitor',
+    potentiometer:'Potentiometer', lightSensor:'Light Sensor', tempSensor:'Temp Sensor',
+    ultraSensor:'Ultrasonic', pushButton:'Push Button', diode:'Diode',
+    sevenSeg:'7-Segment', rgbLed:'RGB LED', piezo:'Piezo', servo:'Servo',
+    breadboardPart:'Breadboard', arduino:'Arduino Uno', fuse:'Fuse',
+    // Categories
+    catPower:'Power', catLights:'Lights', catSound:'Sound',
+    catControl:'Control', catSensors:'Sensors', catPassive:'Passive',
+    catBoards:'Boards', catAdvanced:'Advanced',
+    // Learn
+    modElectricity:'Electricity Basics', modComponents:'Meet the Components',
+    modBigIdeas:'Big Ideas', modArduino:'Arduino & Code',
+    lessonWhat:'What is Electricity?', lessonCircuit:'Open vs Closed Circuits',
+    lessonSafety:'Short Circuits & Safety', lessonBattery:'The Battery',
+    lessonLed:'The LED', lessonResistor:'The Resistor', lessonSwitch:'The Switch',
+    lessonVCR:'Voltage, Current, Resistance', lessonOhm:"Ohm's Law",
+    lessonSeries:'Series vs Parallel',
+    // Badges
+    badgeSpark:'Spark Starter', badgeLight:'Light Master', badgeSound:'Sound Maker',
+    badgeComp:'Component Expert', badgeSensor:'Sensor Whiz', badgeCoder:'Coder',
+  },
+  fr: {
+    home:'Accueil', build:'Construire', learn:'Apprendre', myLab:'Mon Labo',
+    heroTitle:'Circuit Lab', heroDesc:'Construisez des circuits. Apprenez l\'électronique. Créez le futur.',
+    buildTitle:'Construire', buildDesc:'Glissez des composants, câblez-les et donnez vie à vos circuits',
+    learnTitle:'Apprendre', learnDesc:'Découvrez comment fonctionne l\'électricité avec des leçons interactives',
+    mylabTitle:'Mon Labo', mylabDesc:'Vos projets sauvegardés, badges et réalisations',
+    feat1T:'Simulation réelle', feat1D:'Les LEDs brillent, les moteurs tournent',
+    feat2T:'Vues Fritzing', feat2D:'Platine, Schéma et PCB synchronisés',
+    feat3T:'Sparky vous guide', feat3D:'Votre robot compagnon explique tout',
+    feat4T:'3 Langues', feat4D:'English, Français, العربية',
+    feat5T:'Tout ouvert', feat5D:'Pas de verrous — explorez librement',
+    feat6T:'3 Modes', feat6D:'Débutant, Explorateur, Avancé',
+    breadboard:'Platine', schematic:'Schéma', pcb:'PCB', view3d:'3D',
+    powerOn:'ALLUMER', powerOff:'ÉTEINDRE',
+    parts:'COMPOSANTS', searchParts:'Chercher...',
+    inspector:'INSPECTEUR', hint:'💡 Indice',
+    dragHere:'Glissez un composant ici pour commencer !',
+    sparkyWelcome:"Salut ! Je suis Sparky ! Glisse une pile pour commencer !",
+    myProjects:'Mes Projets', badges:'Badges', stats:'Statistiques', templates:'Modèles',
+    newCircuit:'Nouveau Circuit', mylabHeaderDesc:'Vos projets, réalisations et progrès',
+    battery:'Pile', led:'LED', resistor:'Résistance', switch_:'Interrupteur',
+    buzzer:'Buzzer', motor:'Moteur', capacitor:'Condensateur',
+    potentiometer:'Potentiomètre', lightSensor:'Capteur de lumière', tempSensor:'Capteur de temp.',
+    pushButton:'Bouton poussoir', diode:'Diode', sevenSeg:'Afficheur 7-seg',
+    rgbLed:'LED RGB', piezo:'Piézo', servo:'Servomoteur',
+    breadboardPart:'Platine', arduino:'Arduino Uno', fuse:'Fusible',
+    catPower:'Alimentation', catLights:'Lumières', catSound:'Son',
+    catControl:'Contrôle', catSensors:'Capteurs', catPassive:'Passifs',
+    catBoards:'Cartes', catAdvanced:'Avancé',
+    modElectricity:'Bases de l\'électricité', modComponents:'Les composants',
+    modBigIdeas:'Grands concepts', modArduino:'Arduino & Code',
+    badgeSpark:'Première étincelle', badgeLight:'Maître lumière', badgeSound:'Créateur de son',
+  },
+  ar: {
+    home:'الرئيسية', build:'بناء', learn:'تعلّم', myLab:'مختبري',
+    heroTitle:'مختبر الدارات', heroDesc:'ابنِ دارات كهربائية. تعلّم الإلكترونيات. اصنع المستقبل.',
+    buildTitle:'بناء', buildDesc:'اسحب المكوّنات، وصِلها بالأسلاك، وأحيِ دارتك',
+    learnTitle:'تعلّم', learnDesc:'اكتشف كيف تعمل الكهرباء مع دروس تفاعلية',
+    mylabTitle:'مختبري', mylabDesc:'مشاريعك المحفوظة وإنجازاتك وشاراتك',
+    feat1T:'محاكاة حقيقية', feat1D:'تضيء الصمامات ويدور المحرّك',
+    feat2T:'عروض فريتزينغ', feat2D:'لوحة التجارب والمخطط والدارة المطبوعة',
+    feat3T:'سباركي يرشدك', feat3D:'رفيقك الآلي يشرح كل شيء',
+    feat4T:'٣ لغات', feat4D:'English, Français, العربية',
+    feat5T:'كل شيء مفتوح', feat5D:'لا أقفال — استكشف بحرّية',
+    feat6T:'٣ أوضاع', feat6D:'مبتدئ، مستكشف، متقدّم',
+    breadboard:'لوحة التجارب', schematic:'المخطط', pcb:'الدارة المطبوعة', view3d:'ثلاثي الأبعاد',
+    powerOn:'تشغيل', powerOff:'إيقاف',
+    parts:'المكوّنات', searchParts:'بحث...',
+    inspector:'المفتّش', hint:'💡 تلميح',
+    dragHere:'اسحب مكوّناً إلى هنا لتبدأ البناء!',
+    sparkyWelcome:"مرحباً! أنا سباركي! اسحب بطارية إلى اللوحة لتبدأ!",
+    myProjects:'مشاريعي', badges:'الشارات', stats:'الإحصائيات', templates:'القوالب',
+    newCircuit:'دارة جديدة', mylabHeaderDesc:'مشاريعك وإنجازاتك وتقدّمك',
+    battery:'بطارية', led:'صمام ضوئي', resistor:'مقاومة', switch_:'مفتاح',
+    buzzer:'صافرة', motor:'محرّك', capacitor:'مكثّف',
+    potentiometer:'مقاومة متغيّرة', lightSensor:'حسّاس ضوء', tempSensor:'حسّاس حرارة',
+    pushButton:'زر ضاغط', diode:'صمام ثنائي', sevenSeg:'شاشة ٧ أجزاء',
+    catPower:'الطاقة', catLights:'الإضاءة', catSound:'الصوت',
+    catControl:'التحكّم', catSensors:'الحسّاسات', catPassive:'المكوّنات السلبية',
+    catBoards:'اللوحات', catAdvanced:'متقدّم',
+    modElectricity:'أساسيات الكهرباء', modComponents:'تعرّف على المكوّنات',
+    modBigIdeas:'أفكار كبيرة', modArduino:'أردوينو والبرمجة',
+    badgeSpark:'شرارة البداية', badgeLight:'سيّد الضوء', badgeSound:'صانع الصوت',
+  }
+};
+
+function t(key) { return (i18n[currentLang] && i18n[currentLang][key]) || (i18n.en[key]) || key; }
+
+// ═══════════════════════════════════════════
+// COMPONENTS DATABASE
+// ═══════════════════════════════════════════
+const PARTS = [
+  // Power
+  { id:'battery', icon:'🔋', cat:'catPower', nameKey:'battery', desc:'1.5V / 3V / 9V', pins:2, color:'#fbbf24', modes:['newbie','explorer','advanced'] },
+  // Lights
+  { id:'led', icon:'💡', cat:'catLights', nameKey:'led', desc:'Red, Green, Blue...', pins:2, color:'#ef4444', modes:['newbie','explorer','advanced'] },
+  { id:'rgbLed', icon:'🌈', cat:'catLights', nameKey:'rgbLed', desc:'Multicolor LED', pins:4, color:'#a855f7', modes:['explorer','advanced'] },
+  { id:'sevenSeg', icon:'8️⃣', cat:'catLights', nameKey:'sevenSeg', desc:'Number display', pins:10, color:'#ef4444', modes:['explorer','advanced'] },
+  // Sound
+  { id:'buzzer', icon:'📟', cat:'catSound', nameKey:'buzzer', desc:'Makes sound', pins:2, color:'#6366f1', modes:['newbie','explorer','advanced'] },
+  { id:'piezo', icon:'🔊', cat:'catSound', nameKey:'piezo', desc:'Tone speaker', pins:2, color:'#8b5cf6', modes:['explorer','advanced'] },
+  // Control
+  { id:'switch', icon:'🔘', cat:'catControl', nameKey:'switch_', desc:'On/Off toggle', pins:3, color:'#64748b', modes:['newbie','explorer','advanced'] },
+  { id:'pushButton', icon:'⏺', cat:'catControl', nameKey:'pushButton', desc:'Press & release', pins:2, color:'#475569', modes:['explorer','advanced'] },
+  { id:'potentiometer', icon:'🎛', cat:'catControl', nameKey:'potentiometer', desc:'Variable dial', pins:3, color:'#0ea5e9', modes:['explorer','advanced'] },
+  // Passive
+  { id:'resistor', icon:'⚡', cat:'catPassive', nameKey:'resistor', desc:'220Ω - 10kΩ', pins:2, color:'#d97706', modes:['newbie','explorer','advanced'] },
+  { id:'capacitor', icon:'🔶', cat:'catPassive', nameKey:'capacitor', desc:'Stores charge', pins:2, color:'#0d9488', modes:['explorer','advanced'] },
+  { id:'diode', icon:'▶', cat:'catPassive', nameKey:'diode', desc:'One-way gate', pins:2, color:'#334155', modes:['explorer','advanced'] },
+  { id:'fuse', icon:'🛡', cat:'catPassive', nameKey:'fuse', desc:'Protection', pins:2, color:'#78716c', modes:['explorer','advanced'] },
+  // Sensors
+  { id:'lightSensor', icon:'☀️', cat:'catSensors', nameKey:'lightSensor', desc:'Detects light', pins:2, color:'#facc15', modes:['explorer','advanced'] },
+  { id:'tempSensor', icon:'🌡', cat:'catSensors', nameKey:'tempSensor', desc:'DHT22', pins:3, color:'#22d3ee', modes:['explorer','advanced'] },
+  { id:'ultraSensor', icon:'📡', cat:'catSensors', nameKey:'ultraSensor', desc:'HC-SR04', pins:4, color:'#06b6d4', modes:['advanced'] },
+  // Motors
+  { id:'motor', icon:'⚙️', cat:'catAdvanced', nameKey:'motor', desc:'DC Motor', pins:2, color:'#a3a3a3', modes:['newbie','explorer','advanced'] },
+  { id:'servo', icon:'🦾', cat:'catAdvanced', nameKey:'servo', desc:'Servo Motor', pins:3, color:'#2563eb', modes:['advanced'] },
+  // Boards
+  { id:'arduino', icon:'🤖', cat:'catBoards', nameKey:'arduino', desc:'Arduino Uno', pins:20, color:'#0891b2', modes:['advanced'] },
+];
+
+const CATEGORIES = ['catPower','catLights','catSound','catControl','catPassive','catSensors','catAdvanced','catBoards'];
+
+// ═══════════════════════════════════════════
+// LESSONS DATABASE
+// ═══════════════════════════════════════════
+const LESSONS = [
+  { module:'modElectricity', lessons:[
+    { key:'lessonWhat', icon:'⚡', content:'electricity' },
+    { key:'lessonCircuit', icon:'🔄', content:'circuits' },
+    { key:'lessonSafety', icon:'⚠️', content:'safety' },
+  ]},
+  { module:'modComponents', lessons:[
+    { key:'lessonBattery', icon:'🔋', content:'battery' },
+    { key:'lessonLed', icon:'💡', content:'led' },
+    { key:'lessonResistor', icon:'⚡', content:'resistor' },
+    { key:'lessonSwitch', icon:'🔘', content:'switch' },
+  ]},
+  { module:'modBigIdeas', lessons:[
+    { key:'lessonVCR', icon:'🔬', content:'vcr' },
+    { key:'lessonOhm', icon:'Ω', content:'ohm' },
+    { key:'lessonSeries', icon:'🔗', content:'series' },
+  ]},
+];
+
+const LESSON_CONTENT = {
+  electricity: {
+    title: 'What is Electricity?',
+    body: `Electricity is the flow of tiny particles called <strong>electrons</strong> through a material like a wire. Think of it like water flowing through a pipe!\n\nWhen electrons flow in a loop from a battery, through a wire, through a component (like a light), and back to the battery — that's a <strong>circuit</strong>.\n\nThe battery acts like a pump — it pushes the electrons around the loop. The wire is the pipe. And the light bulb is like a water wheel that does something useful with the flow.`,
+    visual: '⚡', visualLabel: 'Electrons flowing through a wire'
+  },
+  circuits: {
+    title: 'Open vs Closed Circuits',
+    body: `A <strong>closed circuit</strong> is a complete loop — electricity can flow all the way around without any breaks. This is when things work!\n\nAn <strong>open circuit</strong> has a break somewhere in the loop. Maybe a wire is disconnected, or a switch is turned off. When the circuit is open, no electricity flows and nothing happens.\n\nA <strong>switch</strong> is simply a device that opens and closes a circuit. When you flip a light switch at home, you're closing the circuit and letting electricity flow to the light bulb!`,
+    visual: '🔄', visualLabel: 'Closed loop = electricity flows'
+  },
+  safety: {
+    title: 'Short Circuits & Safety',
+    body: `A <strong>short circuit</strong> happens when electricity takes a shortcut — it flows directly from one end of the battery to the other without going through a component.\n\nThis is dangerous because too much current flows at once! The wire can get very hot, and components can be damaged. That's why we use <strong>resistors</strong> to control the flow, and <strong>fuses</strong> to protect circuits.\n\nAlways make sure there's a component (like an LED with a resistor) between the positive and negative sides of your battery!`,
+    visual: '⚠️', visualLabel: 'Too much current = danger!'
+  },
+  battery: {
+    title: 'The Battery',
+    body: `A battery is the <strong>heart</strong> of your circuit — it pumps electricity! It has two ends:\n\n<strong>Positive (+)</strong> — the longer leg, usually marked with a + sign. This is where electrons flow OUT.\n\n<strong>Negative (−)</strong> — the shorter leg, marked with a − sign. This is where electrons flow back IN.\n\nBatteries come in different voltages: 1.5V (AA), 3V (coin cell), 9V (rectangular). Higher voltage = more push = brighter LEDs and faster motors!`,
+    visual: '🔋', visualLabel: 'Positive (+) and Negative (−)'
+  },
+  led: {
+    title: 'The LED',
+    body: `LED stands for <strong>Light Emitting Diode</strong>. It's a tiny light that only lets electricity flow in <strong>one direction</strong>.\n\nThe <strong>long leg (anode)</strong> connects to positive (+). The <strong>short leg (cathode)</strong> connects to negative (−). If you put it in backwards, it won't light up!\n\nIMPORTANT: LEDs are delicate — they need a <strong>resistor</strong> in the circuit to limit the current, or they'll burn out. A 220Ω resistor is a good starting point for most LEDs.`,
+    visual: '💡', visualLabel: 'Long leg = positive, Short leg = negative'
+  },
+  resistor: {
+    title: 'The Resistor',
+    body: `A resistor is like a <strong>speed bump</strong> for electricity. It slows down the flow of electrons (current).\n\nResistance is measured in <strong>Ohms (Ω)</strong>. A higher number = more resistance = less current flows.\n\nThe colored bands on a resistor tell you its value. For example, red-red-brown = 220Ω, which is perfect for protecting an LED from a 3V battery.\n\nWithout a resistor, too much current would flow through your LED and destroy it!`,
+    visual: '⚡', visualLabel: 'Color bands = resistance value'
+  },
+};
+
+// ═══════════════════════════════════════════
+// BADGES
+// ═══════════════════════════════════════════
+const BADGES = [
+  { key:'badgeSpark', icon:'⚡', earned:false },
+  { key:'badgeLight', icon:'💡', earned:false },
+  { key:'badgeSound', icon:'🔊', earned:false },
+  { key:'badgeComp', icon:'🔧', earned:false },
+  { key:'badgeSensor', icon:'🌡', earned:false },
+  { key:'badgeCoder', icon:'💻', earned:false },
+];
+
+// ═══════════════════════════════════════════
+// NAVIGATION & UI
+// ═══════════════════════════════════════════
+function goPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === page);
+  });
+  if(page === 'build') renderBreadboard();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  renderParts();
+  updateSparkyForMode();
+}
+
+function cycleLang() {
+  const langs = ['en','fr','ar'];
+  const idx = (langs.indexOf(currentLang)+1) % langs.length;
+  currentLang = langs[idx];
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  if(currentLang === 'ar') {
+    document.body.style.fontFamily = "var(--font-ar), var(--font)";
+  } else {
+    document.body.style.fontFamily = "var(--font)";
+  }
+  document.getElementById('lang-btn').textContent = currentLang.toUpperCase();
+  updateAllTranslations();
+  renderParts();
+  renderLessons();
+  renderBadges();
+}
+
+function toggleNight() {
+  nightMode = !nightMode;
+  document.getElementById('theme-btn').textContent = nightMode ? '☀️' : '🌙';
+  if(nightMode) {
+    document.body.style.background = '#000';
+  } else {
+    document.body.style.background = '';
+  }
+}
+
+function toggleGrid() {
+  showGrid = !showGrid;
+  document.getElementById('ws-grid').style.display = showGrid ? 'block' : 'none';
+  document.getElementById('grid-btn').classList.toggle('active', showGrid);
+}
+
+function setView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === view);
+  });
+
+  const canvas3d = document.getElementById('three-canvas');
+  const overlay3d = document.getElementById('v3d-overlay');
+  const workspace = document.getElementById('workspace');
+
+  if(view === '3d') {
+    canvas3d.style.display = 'block';
+    overlay3d.classList.add('visible');
+    workspace.style.visibility = 'hidden';
+    init3DView();
+    sparkyMsg(currentLang==='ar'
+      ? "🧊 <strong>العرض ثلاثي الأبعاد!</strong> اسحب لتدوير، مرّر لتقريب."
+      : currentLang==='fr'
+      ? "🧊 <strong>Vue 3D !</strong> Glisse pour tourner, molette pour zoomer."
+      : "🧊 <strong>3D View!</strong> Drag to rotate, scroll to zoom. See your circuit in the real world!");
+  } else {
+    canvas3d.style.display = 'none';
+    overlay3d.classList.remove('visible');
+    workspace.style.visibility = 'visible';
+    stop3DView();
+    if(view === 'breadboard') renderBreadboard();
+  }
+}
+
+function updateAllTranslations() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+}
+
+function updateSparkyForMode() {
+  const msgs = {
+    newbie: t('sparkyWelcome'),
+    explorer: t('sparkyWelcome'),
+    advanced: t('sparkyWelcome')
+  };
+  sparkyMsg(msgs[currentMode]);
+}
+
+function sparkyMsg(msg) {
+  document.getElementById('sparky-text').innerHTML = msg;
+}
+
+function sparkyHint() {
+  const hints = {
+    en: [
+      "Try connecting a battery to an LED with a resistor!",
+      "Click on a component to see its properties in the Inspector.",
+      "Press POWER ON to simulate your circuit!",
+      "Wires carry electricity from one component to another.",
+      "Every circuit needs a complete loop to work!",
+    ],
+    fr: [
+      "Essaie de connecter une pile à une LED avec une résistance !",
+      "Clique sur un composant pour voir ses propriétés.",
+      "Appuie sur ALLUMER pour simuler ton circuit !",
+    ],
+    ar: [
+      "جرّب توصيل بطارية بصمام ضوئي مع مقاومة!",
+      "انقر على مكوّن لرؤية خصائصه في المفتّش.",
+      "اضغط تشغيل لمحاكاة دارتك!",
+    ]
+  };
+  const list = hints[currentLang] || hints.en;
+  sparkyMsg(list[Math.floor(Math.random()*list.length)]);
+}
+
+// ═══════════════════════════════════════════
+// PARTS PANEL
+// ═══════════════════════════════════════════
+function renderParts() {
+  const list = document.getElementById('parts-list');
+  const filtered = PARTS.filter(p => p.modes.includes(currentMode));
+  const byCat = {};
+  filtered.forEach(p => {
+    if(!byCat[p.cat]) byCat[p.cat] = [];
+    byCat[p.cat].push(p);
+  });
+
+  let html = '';
+  CATEGORIES.forEach(cat => {
+    if(!byCat[cat]) return;
+    html += `<div class="parts-category open" data-cat="${cat}">
+      <div class="parts-cat-title" onclick="this.parentElement.classList.toggle('open')">${t(cat)}</div>
+      <div class="parts-cat-items">`;
+    byCat[cat].forEach(p => {
+      html += `<div class="part-item" draggable="true" ondragstart="dragStart(event,'${p.id}')" onclick="addComponent('${p.id}')">
+        <div class="part-icon" style="border-color:${p.color}40">${p.icon}</div>
+        <div class="part-info">
+          <div class="part-name">${t(p.nameKey)}</div>
+          <div class="part-desc">${p.desc}</div>
+        </div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+  list.innerHTML = html;
+  document.getElementById('parts-count').textContent = filtered.length;
+}
+
+function filterParts() {
+  const q = document.getElementById('parts-search').value.toLowerCase();
+  document.querySelectorAll('.part-item').forEach(el => {
+    const name = el.querySelector('.part-name').textContent.toLowerCase();
+    const desc = el.querySelector('.part-desc').textContent.toLowerCase();
+    el.style.display = (name.includes(q) || desc.includes(q)) ? '' : 'none';
+  });
+}
+
+// ═══════════════════════════════════════════
+// BREADBOARD RENDERING
+// ═══════════════════════════════════════════
+function renderBreadboard() {
+  const area = document.getElementById('breadboard-area');
+  const cols = 30;
+  const rowsPerSide = 5;
+  const labels = 'abcdefghij'.split('');
+
+  let html = `<div class="breadboard" id="breadboard">`;
+
+  // Top power rail
+  html += `<div class="bb-label" style="color:${`var(--bb-rail-red)`}">+ + + + + + + + + + + +</div>`;
+  html += `<div class="bb-rail power" style="grid-template-columns:repeat(${cols},10px)">`;
+  for(let c=0; c<cols; c++) {
+    html += `<div class="bb-hole" data-row="power-top" data-col="${c}" onclick="holeClick(this)"></div>`;
+  }
+  html += `</div>`;
+
+  // Top ground rail
+  html += `<div class="bb-rail ground" style="grid-template-columns:repeat(${cols},10px)">`;
+  for(let c=0; c<cols; c++) {
+    html += `<div class="bb-hole" data-row="ground-top" data-col="${c}" onclick="holeClick(this)"></div>`;
+  }
+  html += `</div>`;
+  html += `<div class="bb-label" style="color:var(--bb-rail-blue)">− − − − − − − − − − − −</div>`;
+
+  // Column labels
+  html += `<div class="bb-col-labels" style="grid-template-columns:repeat(${cols},10px);margin-top:4px">`;
+  for(let c=0; c<cols; c++) html += `<div class="bb-col-label">${c+1}</div>`;
+  html += `</div>`;
+
+  // Top rows (a-e)
+  for(let r=0; r<rowsPerSide; r++) {
+    html += `<div style="display:flex;align-items:center;gap:2px">`;
+    html += `<div class="bb-row-label">${labels[r]}</div>`;
+    html += `<div class="bb-row" style="grid-template-columns:repeat(${cols},10px)">`;
+    for(let c=0; c<cols; c++) {
+      html += `<div class="bb-hole" data-row="${labels[r]}" data-col="${c}" onclick="holeClick(this)"></div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  // Center gap
+  html += `<div class="bb-gap"><div class="bb-gap-text">CIRCUIT LAB</div></div>`;
+
+  // Bottom rows (f-j)
+  for(let r=0; r<rowsPerSide; r++) {
+    html += `<div style="display:flex;align-items:center;gap:2px">`;
+    html += `<div class="bb-row-label">${labels[r+5]}</div>`;
+    html += `<div class="bb-row" style="grid-template-columns:repeat(${cols},10px)">`;
+    for(let c=0; c<cols; c++) {
+      html += `<div class="bb-hole" data-row="${labels[r+5]}" data-col="${c}" onclick="holeClick(this)"></div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  // Bottom power rails
+  html += `<div class="bb-label" style="color:var(--bb-rail-red);margin-top:4px">+ + + + + + + + + + + +</div>`;
+  html += `<div class="bb-rail power" style="grid-template-columns:repeat(${cols},10px)">`;
+  for(let c=0; c<cols; c++) {
+    html += `<div class="bb-hole" data-row="power-bot" data-col="${c}" onclick="holeClick(this)"></div>`;
+  }
+  html += `</div>`;
+  html += `<div class="bb-rail ground" style="grid-template-columns:repeat(${cols},10px)">`;
+  for(let c=0; c<cols; c++) {
+    html += `<div class="bb-hole" data-row="ground-bot" data-col="${c}" onclick="holeClick(this)"></div>`;
+  }
+  html += `</div>`;
+  html += `<div class="bb-label" style="color:var(--bb-rail-blue)">− − − − − − − − − − − −</div>`;
+
+  html += `</div>`;
+  area.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// WIRING
+// ═══════════════════════════════════════════
+const WIRE_COLORS = ['#ef4444','#22c55e','#3b82f6','#f59e0b','#a855f7','#06b6d4','#f472b6','#fff'];
+let currentWireColor = 0;
+
+function holeClick(el) {
+  if(!wireStart) {
+    wireStart = el;
+    el.classList.add('wire-start');
+    sparkyMsg("Now click another hole to connect the wire!");
+  } else {
+    if(el === wireStart) {
+      wireStart.classList.remove('wire-start');
+      wireStart = null;
+      return;
+    }
+    // Create wire
+    const svg = document.getElementById('wires-svg');
+    const rect1 = wireStart.getBoundingClientRect();
+    const rect2 = el.getBoundingClientRect();
+    const wsRect = document.getElementById('workspace').getBoundingClientRect();
+
+    const x1 = rect1.left + rect1.width/2 - wsRect.left;
+    const y1 = rect1.top + rect1.height/2 - wsRect.top;
+    const x2 = rect2.left + rect2.width/2 - wsRect.left;
+    const y2 = rect2.top + rect2.height/2 - wsRect.top;
+
+    const color = WIRE_COLORS[currentWireColor % WIRE_COLORS.length];
+    currentWireColor++;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','line');
+    path.setAttribute('x1', x1);
+    path.setAttribute('y1', y1);
+    path.setAttribute('x2', x2);
+    path.setAttribute('y2', y2);
+    path.setAttribute('stroke', color);
+    path.classList.add('wire-line');
+    svg.appendChild(path);
+
+    wires.push({
+      from: { row: wireStart.dataset.row, col: wireStart.dataset.col },
+      to: { row: el.dataset.row, col: el.dataset.col },
+      color, element: path
+    });
+
+    wireStart.classList.remove('wire-start');
+    wireStart.classList.add('occupied');
+    el.classList.add('occupied');
+    wireStart = null;
+
+    sparkyMsg("Wire connected! " + (wires.length === 1 ? "Great start!" : "Keep going!"));
+    document.getElementById('ws-empty').classList.add('hidden');
+    if(currentView === '3d') update3DScene();
+  }
+}
+
+// ═══════════════════════════════════════════
+// DRAG & DROP COMPONENTS
+// ═══════════════════════════════════════════
+function dragStart(e, partId) {
+  e.dataTransfer.setData('partId', partId);
+}
+
+function addComponent(partId) {
+  const partDef = PARTS.find(p => p.id === partId);
+  if(!partDef) return;
+
+  const ws = document.getElementById('workspace');
+  const wsRect = ws.getBoundingClientRect();
+  const x = wsRect.width/2 - 40 + (Math.random()*80 - 40);
+  const y = wsRect.height/2 - 20 + (Math.random()*40 - 20);
+
+  const comp = {
+    id: nextCompId++,
+    type: partId,
+    x, y,
+    rotation: 0,
+    props: {},
+    def: partDef
+  };
+  components.push(comp);
+  renderComponents();
+  selectComponent(comp.id);
+  document.getElementById('ws-empty').classList.add('hidden');
+
+  if(components.length === 1) {
+    sparkyMsg("Nice! You placed a <strong>" + t(partDef.nameKey) + "</strong>! Add more components and connect them with wires.");
+  }
+  if(currentView === '3d') update3DScene();
+}
+
+function renderComponents() {
+  const area = document.getElementById('components-area');
+  let html = '';
+  components.forEach(c => {
+    const sel = selectedComp === c.id ? ' selected' : '';
+    html += `<div class="placed-component${sel}" id="comp-${c.id}"
+      style="left:${c.x}px;top:${c.y}px;transform:rotate(${c.rotation}deg)"
+      onmousedown="startDragComp(event,${c.id})"
+      onclick="selectComponent(${c.id})">
+      <div class="comp-body" style="border-color:${c.def.color}40">
+        <span class="comp-icon">${c.def.icon}</span>
+        <span class="comp-label">${t(c.def.nameKey)}</span>
+      </div>
+    </div>`;
+  });
+  area.innerHTML = html;
+}
+
+function selectComponent(id) {
+  selectedComp = id;
+  renderComponents();
+  openInspector(id);
+}
+
+function startDragComp(e, id) {
+  e.stopPropagation();
+  dragComp = id;
+  const comp = components.find(c => c.id === id);
+  if(!comp) return;
+  const wsRect = document.getElementById('workspace').getBoundingClientRect();
+  dragOffset.x = e.clientX - wsRect.left - comp.x;
+  dragOffset.y = e.clientY - wsRect.top - comp.y;
+}
+
+function wsMouseDown(e) {}
+function wsMouseMove(e) {
+  if(!dragComp) return;
+  const comp = components.find(c => c.id === dragComp);
+  if(!comp) return;
+  const wsRect = document.getElementById('workspace').getBoundingClientRect();
+  comp.x = e.clientX - wsRect.left - dragOffset.x;
+  comp.y = e.clientY - wsRect.top - dragOffset.y;
+  const el = document.getElementById('comp-'+comp.id);
+  if(el) { el.style.left = comp.x+'px'; el.style.top = comp.y+'px'; }
+}
+function wsMouseUp(e) { dragComp = null; }
+
+// Drop from parts panel
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const partId = e.dataTransfer.getData('partId');
+  if(!partId) return;
+  const wsRect = document.getElementById('workspace').getBoundingClientRect();
+  if(e.clientX >= wsRect.left && e.clientX <= wsRect.right && e.clientY >= wsRect.top && e.clientY <= wsRect.bottom) {
+    addComponent(partId);
+  }
+});
+
+// ═══════════════════════════════════════════
+// INSPECTOR
+// ═══════════════════════════════════════════
+function openInspector(compId) {
+  const comp = components.find(c => c.id === compId);
+  if(!comp) return;
+  const insp = document.getElementById('inspector');
+  insp.classList.add('open');
+
+  let html = `<div class="insp-comp-preview">
+    <div class="insp-comp-icon">${comp.def.icon}</div>
+    <div class="insp-comp-info">
+      <h3>${t(comp.def.nameKey)}</h3>
+      <p>${comp.def.desc}</p>
+    </div>
+  </div>`;
+
+  // Type-specific controls
+  if(comp.type === 'resistor') {
+    const val = comp.props.resistance || 220;
+    html += `<div class="insp-section">
+      <div class="insp-label">${currentLang==='ar'?'المقاومة':'Resistance'}</div>
+      <div class="insp-slider-row">
+        <span class="insp-slider-label">Ω</span>
+        <input type="range" class="insp-slider" min="10" max="10000" value="${val}" oninput="updateProp(${comp.id},'resistance',this.value);this.nextElementSibling.textContent=this.value+'Ω'">
+        <span class="insp-slider-val">${val}Ω</span>
+      </div>
+    </div>`;
+  }
+  if(comp.type === 'led') {
+    html += `<div class="insp-section">
+      <div class="insp-label">${currentLang==='ar'?'اللون':'Color'}</div>
+      <div class="insp-color-row">
+        ${['#ef4444','#22c55e','#3b82f6','#fbbf24','#ffffff','#a855f7'].map(c =>
+          `<div class="insp-color-swatch${comp.props.color===c?' active':''}" style="background:${c}" onclick="updateProp(${comp.id},'color','${c}');openInspector(${comp.id})"></div>`
+        ).join('')}
+      </div>
+    </div>`;
+  }
+  if(comp.type === 'battery') {
+    const v = comp.props.voltage || 3;
+    html += `<div class="insp-section">
+      <div class="insp-label">${currentLang==='ar'?'الجهد':'Voltage'}</div>
+      <div class="insp-slider-row">
+        <span class="insp-slider-label">V</span>
+        <input type="range" class="insp-slider" min="1.5" max="9" step="1.5" value="${v}" oninput="updateProp(${comp.id},'voltage',this.value);this.nextElementSibling.textContent=this.value+'V'">
+        <span class="insp-slider-val">${v}V</span>
+      </div>
+    </div>`;
+  }
+
+  html += `<div class="insp-section" style="margin-top:auto">
+    <button class="insp-btn insp-btn-learn" onclick="goPage('learn')">📚 ${currentLang==='ar'?'تعلّم المزيد':'Learn about this'}</button>
+    <button class="insp-btn insp-btn-delete" onclick="deleteComponent(${comp.id})">🗑 ${currentLang==='ar'?'حذف':'Delete'}</button>
+  </div>`;
+
+  document.getElementById('inspector-body').innerHTML = html;
+}
+
+function closeInspector() {
+  document.getElementById('inspector').classList.remove('open');
+  selectedComp = null;
+  renderComponents();
+}
+
+function updateProp(compId, key, val) {
+  const comp = components.find(c => c.id === compId);
+  if(comp) comp.props[key] = val;
+}
+
+function deleteComponent(id) {
+  components = components.filter(c => c.id !== id);
+  closeInspector();
+  renderComponents();
+  if(components.length === 0) document.getElementById('ws-empty').classList.remove('hidden');
+  if(currentView === '3d') update3DScene();
+}
+
+function deleteSelected() {
+  if(selectedComp) deleteComponent(selectedComp);
+}
+
+function rotateSelected() {
+  if(!selectedComp) return;
+  const comp = components.find(c => c.id === selectedComp);
+  if(comp) {
+    comp.rotation = (comp.rotation + 90) % 360;
+    renderComponents();
+    if(currentView === '3d') update3DScene();
+  }
+}
+
+function undo() { sparkyMsg("Undo! (Coming soon)"); }
+function redo() { sparkyMsg("Redo! (Coming soon)"); }
+
+// ═══════════════════════════════════════════
+// SIMULATION
+// ═══════════════════════════════════════════
+function toggleSimulation() {
+  simulating = !simulating;
+  const btn = document.getElementById('sim-btn');
+  if(simulating) {
+    btn.classList.add('running');
+    btn.innerHTML = `<span>⏹</span> <span>${t('powerOff')}</span>`;
+    startSimulation();
+  } else {
+    btn.classList.remove('running');
+    btn.innerHTML = `<span>⚡</span> <span>${t('powerOn')}</span>`;
+    stopSimulation();
+  }
+}
+
+function startSimulation() {
+  // Animate wires
+  document.querySelectorAll('.wire-line').forEach(w => w.classList.add('active'));
+
+  // Glow LEDs
+  components.forEach(c => {
+    if(c.type === 'led') {
+      const el = document.getElementById('comp-'+c.id);
+      if(el) {
+        const color = c.props.color || '#ef4444';
+        el.querySelector('.comp-body').style.boxShadow = `0 0 20px ${color}, 0 0 40px ${color}60`;
+        el.querySelector('.comp-body').style.borderColor = color;
+      }
+    }
+    if(c.type === 'motor') {
+      const el = document.getElementById('comp-'+c.id);
+      if(el) el.style.animation = 'spin 1s linear infinite';
+    }
+  });
+
+  sparkyMsg("⚡ <strong>Circuit is LIVE!</strong> Watch the electricity flow!");
+
+  // Create glow elements
+  if(nightMode) {
+    document.getElementById('workspace-container').style.background = '#000';
+  }
+  if(currentView === '3d') update3DScene();
+}
+
+function stopSimulation() {
+  document.querySelectorAll('.wire-line').forEach(w => w.classList.remove('active'));
+  components.forEach(c => {
+    const el = document.getElementById('comp-'+c.id);
+    if(el) {
+      el.querySelector('.comp-body').style.boxShadow = '';
+      el.querySelector('.comp-body').style.borderColor = '';
+      el.style.animation = '';
+    }
+  });
+  if(nightMode) {
+    document.getElementById('workspace-container').style.background = '';
+  }
+  sparkyMsg(t('sparkyWelcome'));
+  if(currentView === '3d') update3DScene();
+}
+
+// ═══════════════════════════════════════════
+// LEARN PAGE
+// ═══════════════════════════════════════════
+let currentLesson = 0;
+
+function renderLessons() {
+  const sidebar = document.getElementById('lesson-sidebar');
+  let sideHtml = '';
+  let lessonIdx = 0;
+
+  LESSONS.forEach(mod => {
+    sideHtml += `<div class="ls-module">${t(mod.module)}</div>`;
+    mod.lessons.forEach(les => {
+      const active = lessonIdx === currentLesson ? ' active' : '';
+      sideHtml += `<div class="ls-item${active}" onclick="selectLesson(${lessonIdx})">
+        <span class="ls-num">${les.icon}</span>
+        <span>${t(les.key)}</span>
+      </div>`;
+      lessonIdx++;
+    });
+  });
+  sidebar.innerHTML = sideHtml;
+  renderLessonContent();
+}
+
+function selectLesson(idx) {
+  currentLesson = idx;
+  renderLessons();
+}
+
+function renderLessonContent() {
+  const main = document.getElementById('lesson-main');
+  let flatLessons = [];
+  LESSONS.forEach(mod => mod.lessons.forEach(l => flatLessons.push(l)));
+  const les = flatLessons[currentLesson];
+  if(!les) return;
+
+  const content = LESSON_CONTENT[les.content];
+  if(!content) {
+    main.innerHTML = `<div class="lesson-card"><h2>${t(les.key)}</h2><p class="lc-desc">${currentLang==='ar'?'قريباً...':'Coming soon...'}</p></div>`;
+    return;
+  }
+
+  const progress = Math.round(((currentLesson+1) / flatLessons.length) * 100);
+
+  main.innerHTML = `
+    <div class="lesson-card">
+      <h2>${les.icon} ${t(les.key)}</h2>
+      <p class="lc-desc">${currentLang==='ar'?'درس تفاعلي':'Interactive Lesson'}</p>
+      <div class="lc-progress"><div class="lc-bar" style="width:${progress}%"></div></div>
+    </div>
+    <div class="lesson-content-area">
+      <div class="concept-visual">
+        <div class="cv-icon">${content.visual}</div>
+        <div style="color:var(--text2);font-size:0.8rem">${content.visualLabel}</div>
+      </div>
+      ${content.body.split('\n\n').map(p => `<p>${p}</p>`).join('')}
+      <div style="margin-top:20px;display:flex;gap:8px">
+        ${currentLesson > 0 ? `<button class="insp-btn insp-btn-learn" style="flex:1" onclick="selectLesson(${currentLesson-1})">← ${currentLang==='ar'?'السابق':'Previous'}</button>` : ''}
+        ${currentLesson < flatLessons.length-1 ? `<button class="insp-btn insp-btn-learn" style="flex:1;background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:var(--accent)" onclick="selectLesson(${currentLesson+1})">${currentLang==='ar'?'التالي':'Next'} →</button>` : ''}
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// MY LAB PAGE
+// ═══════════════════════════════════════════
+function renderBadges() {
+  const grid = document.getElementById('badge-grid');
+  grid.innerHTML = BADGES.map(b =>
+    `<div class="badge-item ${b.earned?'earned':'locked'}">
+      <span class="bi-icon">${b.icon}</span>
+      <span class="bi-name">${t(b.key)}</span>
+    </div>`
+  ).join('');
+}
+
+function renderTemplates() {
+  const grid = document.getElementById('templates-grid');
+  const templates = [
+    { icon:'💡', name:'Hello LED' },
+    { icon:'🚦', name:currentLang==='ar'?'إشارة مرور':'Traffic Light' },
+    { icon:'🔔', name:currentLang==='ar'?'جرس الباب':'Doorbell' },
+    { icon:'🌙', name:currentLang==='ar'?'ضوء ليلي':'Night Light' },
+  ];
+  grid.innerHTML = templates.map(t =>
+    `<div class="project-thumb" onclick="goPage('build')">
+      <div class="pt-icon">${t.icon}</div>
+      <div class="pt-name">${t.name}</div>
+    </div>`
+  ).join('');
+}
+
+function renderStats() {
+  const area = document.getElementById('stats-area');
+  area.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="padding:12px;background:rgba(15,23,42,0.6);border-radius:var(--radius-sm);border:1px solid var(--border);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800;color:var(--accent)">${components.length}</div>
+        <div style="font-size:0.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em">${currentLang==='ar'?'مكوّنات':'Components'}</div>
+      </div>
+      <div style="padding:12px;background:rgba(15,23,42,0.6);border-radius:var(--radius-sm);border:1px solid var(--border);text-align:center">
+        <div style="font-size:1.5rem;font-weight:800;color:var(--accent2)">${wires.length}</div>
+        <div style="font-size:0.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em">${currentLang==='ar'?'أسلاك':'Wires'}</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// 3D VIEW ENGINE (Three.js)
+// ═══════════════════════════════════════════
+let scene3d, camera3d, renderer3d, animFrame3d;
+let autoRotate3d = false;
+let wireframe3d = false;
+let orbit3d = { theta: Math.PI/4, phi: Math.PI/3, distance: 18, target:{x:0,y:0,z:0} };
+let mouse3d = { down:false, x:0, y:0, button:0 };
+let meshes3d = [];
+let glowMeshes3d = [];
+let electronParticles = null;
+let bbGroup3d = null;
+
+// 3D component geometry definitions (color, height, shape)
+const COMP_3D = {
+  battery:    { color:0xfbbf24, h:0.7, w:1.8, d:0.9, shape:'box', emissive:0x443300 },
+  led:        { color:0xef4444, h:0.5, w:0.4, d:0.4, shape:'dome', emissive:0xff2222 },
+  rgbLed:     { color:0xa855f7, h:0.5, w:0.5, d:0.5, shape:'dome', emissive:0xaa44ff },
+  resistor:   { color:0xd97706, h:0.25, w:1.2, d:0.25, shape:'cylinder', emissive:0x332200 },
+  buzzer:     { color:0x6366f1, h:0.5, w:0.7, d:0.7, shape:'cylinder', emissive:0x222255 },
+  piezo:      { color:0x8b5cf6, h:0.3, w:0.8, d:0.8, shape:'cylinder', emissive:0x221144 },
+  switch:     { color:0x64748b, h:0.35, w:0.8, d:0.5, shape:'box', emissive:0x111111 },
+  pushButton: { color:0x475569, h:0.4, w:0.5, d:0.5, shape:'box', emissive:0x111111 },
+  potentiometer:{ color:0x0ea5e9, h:0.5, w:0.6, d:0.6, shape:'cylinder', emissive:0x003344 },
+  capacitor:  { color:0x0d9488, h:0.6, w:0.35, d:0.35, shape:'cylinder', emissive:0x002222 },
+  diode:      { color:0x334155, h:0.25, w:0.8, d:0.25, shape:'cylinder', emissive:0x000000 },
+  fuse:       { color:0x78716c, h:0.3, w:1.0, d:0.3, shape:'box', emissive:0x111111 },
+  motor:      { color:0xa3a3a3, h:0.6, w:0.7, d:0.7, shape:'cylinder', emissive:0x222222 },
+  servo:      { color:0x2563eb, h:0.5, w:1.2, d:0.6, shape:'box', emissive:0x001133 },
+  lightSensor:{ color:0xfacc15, h:0.3, w:0.5, d:0.5, shape:'dome', emissive:0x443300 },
+  tempSensor: { color:0x22d3ee, h:0.5, w:0.4, d:0.4, shape:'box', emissive:0x003344 },
+  ultraSensor:{ color:0x06b6d4, h:0.5, w:1.0, d:0.6, shape:'box', emissive:0x003344 },
+  sevenSeg:   { color:0xef4444, h:0.3, w:1.0, d:0.7, shape:'box', emissive:0x330000 },
+  arduino:    { color:0x0891b2, h:0.25, w:2.8, d:1.8, shape:'box', emissive:0x003344 },
+};
+
+function init3DView() {
+  if(renderer3d) { update3DScene(); start3DLoop(); return; }
+
+  const canvas = document.getElementById('three-canvas');
+  const container = document.getElementById('workspace-container');
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  // Scene
+  scene3d = new THREE.Scene();
+  scene3d.background = new THREE.Color(0x020617);
+  scene3d.fog = new THREE.FogExp2(0x020617, 0.015);
+
+  // Camera
+  camera3d = new THREE.PerspectiveCamera(50, w/h, 0.1, 200);
+  updateCameraPosition();
+
+  // Renderer
+  renderer3d = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+  renderer3d.setSize(w, h);
+  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer3d.shadowMap.enabled = true;
+  renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer3d.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer3d.toneMappingExposure = 1.2;
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0x334466, 0.6);
+  scene3d.add(ambient);
+
+  const dirLight = new THREE.DirectionalLight(0xffeedd, 1.0);
+  dirLight.position.set(8, 15, 10);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024,1024);
+  dirLight.shadow.camera.near = 0.5;
+  dirLight.shadow.camera.far = 50;
+  dirLight.shadow.camera.left = -15;
+  dirLight.shadow.camera.right = 15;
+  dirLight.shadow.camera.top = 15;
+  dirLight.shadow.camera.bottom = -15;
+  scene3d.add(dirLight);
+
+  const fillLight = new THREE.DirectionalLight(0x3b82f6, 0.3);
+  fillLight.position.set(-6, 8, -4);
+  scene3d.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0x22c55e, 0.25);
+  rimLight.position.set(0, 3, -10);
+  scene3d.add(rimLight);
+
+  // Ground plane (dark table surface)
+  const groundGeo = new THREE.PlaneGeometry(60, 60);
+  const groundMat = new THREE.MeshStandardMaterial({
+    color:0x0a0f1e, roughness:0.85, metalness:0.1
+  });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.05;
+  ground.receiveShadow = true;
+  scene3d.add(ground);
+
+  // Subtle grid on ground
+  const gridHelper = new THREE.GridHelper(40, 80, 0x0f172a, 0x0f172a);
+  gridHelper.position.y = 0.01;
+  gridHelper.material.opacity = 0.25;
+  gridHelper.material.transparent = true;
+  scene3d.add(gridHelper);
+
+  // Build 3D scene
+  build3DBreadboard();
+  update3DScene();
+
+  // Orbit controls (manual)
+  canvas.addEventListener('mousedown', on3DMouseDown);
+  canvas.addEventListener('mousemove', on3DMouseMove);
+  canvas.addEventListener('mouseup', on3DMouseUp);
+  canvas.addEventListener('mouseleave', on3DMouseUp);
+  canvas.addEventListener('wheel', on3DWheel, {passive:false});
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Touch support
+  canvas.addEventListener('touchstart', on3DTouchStart, {passive:false});
+  canvas.addEventListener('touchmove', on3DTouchMove, {passive:false});
+  canvas.addEventListener('touchend', on3DTouchEnd);
+
+  // Resize handler
+  window.addEventListener('resize', resize3D);
+
+  start3DLoop();
+}
+
+function stop3DView() {
+  if(animFrame3d) { cancelAnimationFrame(animFrame3d); animFrame3d = null; }
+}
+
+function resize3D() {
+  if(!renderer3d || currentView !== '3d') return;
+  const container = document.getElementById('workspace-container');
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  camera3d.aspect = w/h;
+  camera3d.updateProjectionMatrix();
+  renderer3d.setSize(w,h);
+}
+
+function updateCameraPosition() {
+  const {theta, phi, distance, target} = orbit3d;
+  camera3d.position.set(
+    target.x + distance * Math.sin(phi) * Math.sin(theta),
+    target.y + distance * Math.cos(phi),
+    target.z + distance * Math.sin(phi) * Math.cos(theta)
+  );
+  camera3d.lookAt(target.x, target.y, target.z);
+}
+
+// ── Manual Orbit Controls ──
+function on3DMouseDown(e) {
+  mouse3d.down = true;
+  mouse3d.x = e.clientX;
+  mouse3d.y = e.clientY;
+  mouse3d.button = e.button;
+}
+function on3DMouseMove(e) {
+  if(!mouse3d.down) return;
+  const dx = e.clientX - mouse3d.x;
+  const dy = e.clientY - mouse3d.y;
+  mouse3d.x = e.clientX;
+  mouse3d.y = e.clientY;
+
+  if(mouse3d.button === 0) {
+    // Left drag: orbit
+    orbit3d.theta -= dx * 0.008;
+    orbit3d.phi = Math.max(0.15, Math.min(Math.PI/2 - 0.05, orbit3d.phi - dy * 0.008));
+  } else if(mouse3d.button === 2) {
+    // Right drag: pan
+    const panSpeed = orbit3d.distance * 0.003;
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3(0,1,0);
+    camera3d.getWorldDirection(right);
+    right.cross(up).normalize();
+    orbit3d.target.x -= right.x * dx * panSpeed;
+    orbit3d.target.z -= right.z * dx * panSpeed;
+    orbit3d.target.y += dy * panSpeed;
+  }
+  updateCameraPosition();
+}
+function on3DMouseUp() { mouse3d.down = false; }
+function on3DWheel(e) {
+  e.preventDefault();
+  orbit3d.distance = Math.max(5, Math.min(40, orbit3d.distance + e.deltaY * 0.02));
+  updateCameraPosition();
+}
+
+// Touch controls
+let touch3d = { startDist:0, startTheta:0, startPhi:0 };
+function on3DTouchStart(e) {
+  e.preventDefault();
+  if(e.touches.length === 1) {
+    mouse3d.down = true; mouse3d.button = 0;
+    mouse3d.x = e.touches[0].clientX;
+    mouse3d.y = e.touches[0].clientY;
+  } else if(e.touches.length === 2) {
+    mouse3d.down = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    touch3d.startDist = Math.sqrt(dx*dx+dy*dy);
+  }
+}
+function on3DTouchMove(e) {
+  e.preventDefault();
+  if(e.touches.length === 1 && mouse3d.down) {
+    const dx = e.touches[0].clientX - mouse3d.x;
+    const dy = e.touches[0].clientY - mouse3d.y;
+    mouse3d.x = e.touches[0].clientX;
+    mouse3d.y = e.touches[0].clientY;
+    orbit3d.theta -= dx * 0.008;
+    orbit3d.phi = Math.max(0.15, Math.min(Math.PI/2 - 0.05, orbit3d.phi - dy * 0.008));
+    updateCameraPosition();
+  } else if(e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    const delta = touch3d.startDist - dist;
+    orbit3d.distance = Math.max(5, Math.min(40, orbit3d.distance + delta * 0.05));
+    touch3d.startDist = dist;
+    updateCameraPosition();
+  }
+}
+function on3DTouchEnd() { mouse3d.down = false; }
+
+// ── Build 3D Breadboard ──
+function build3DBreadboard() {
+  if(bbGroup3d) scene3d.remove(bbGroup3d);
+  bbGroup3d = new THREE.Group();
+
+  const cols = 30;
+  const rowsPerSide = 5;
+  const holeSpacing = 0.3;
+  const bbWidth = cols * holeSpacing + 0.6;
+  const bbDepth = (rowsPerSide * 2 + 4) * holeSpacing + 1.2; // +4 for power rails + gap
+  const bbHeight = 0.25;
+
+  // Main board body
+  const boardGeo = new THREE.BoxGeometry(bbWidth, bbHeight, bbDepth);
+  const boardMat = new THREE.MeshStandardMaterial({
+    color:0xe8e0d0, roughness:0.6, metalness:0.05
+  });
+  const board = new THREE.Mesh(boardGeo, boardMat);
+  board.position.y = bbHeight/2;
+  board.castShadow = true;
+  board.receiveShadow = true;
+  bbGroup3d.add(board);
+
+  // Center gap groove
+  const grooveGeo = new THREE.BoxGeometry(bbWidth - 0.2, 0.06, 0.25);
+  const grooveMat = new THREE.MeshStandardMaterial({ color:0xc8b898, roughness:0.7 });
+  const groove = new THREE.Mesh(grooveGeo, grooveMat);
+  groove.position.y = bbHeight + 0.01;
+  bbGroup3d.add(groove);
+
+  // Holes
+  const holeMat = new THREE.MeshStandardMaterial({ color:0x2a2520, roughness:0.9, metalness:0.3 });
+  const holeGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8);
+  const holeInstanced = new THREE.InstancedMesh(holeGeo, holeMat, cols * 14);
+  let idx = 0;
+  const dummy = new THREE.Object3D();
+  const startX = -(bbWidth/2) + 0.45;
+  const startZ = -(bbDepth/2) + 0.5;
+
+  // Power rail top (2 rows)
+  for(let r=0; r<2; r++) {
+    for(let c=0; c<cols; c++) {
+      dummy.position.set(startX + c*holeSpacing, bbHeight + 0.02, startZ + r*holeSpacing);
+      dummy.updateMatrix();
+      holeInstanced.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+
+  // Main rows top (a-e)
+  for(let r=0; r<rowsPerSide; r++) {
+    for(let c=0; c<cols; c++) {
+      dummy.position.set(startX + c*holeSpacing, bbHeight + 0.02, startZ + (r+2.5)*holeSpacing);
+      dummy.updateMatrix();
+      if(idx < cols*14) holeInstanced.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+
+  // Main rows bottom (f-j)
+  for(let r=0; r<rowsPerSide; r++) {
+    for(let c=0; c<cols; c++) {
+      dummy.position.set(startX + c*holeSpacing, bbHeight + 0.02, startZ + (r+8.3)*holeSpacing);
+      dummy.updateMatrix();
+      if(idx < cols*14) holeInstanced.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+
+  holeInstanced.count = idx;
+  holeInstanced.receiveShadow = true;
+  bbGroup3d.add(holeInstanced);
+
+  // Power rail color strips
+  const stripGeo = new THREE.BoxGeometry(bbWidth - 0.3, 0.02, 0.08);
+  const redMat = new THREE.MeshStandardMaterial({color:0xff4444, emissive:0x331111, roughness:0.4});
+  const blueMat = new THREE.MeshStandardMaterial({color:0x4488ff, emissive:0x111133, roughness:0.4});
+
+  const redStrip1 = new THREE.Mesh(stripGeo, redMat);
+  redStrip1.position.set(0, bbHeight + 0.01, startZ - 0.08);
+  bbGroup3d.add(redStrip1);
+
+  const blueStrip1 = new THREE.Mesh(stripGeo, blueMat);
+  blueStrip1.position.set(0, bbHeight + 0.01, startZ + holeSpacing + 0.08);
+  bbGroup3d.add(blueStrip1);
+
+  const redStrip2 = new THREE.Mesh(stripGeo, redMat);
+  redStrip2.position.set(0, bbHeight + 0.01, -startZ + 0.08);
+  bbGroup3d.add(redStrip2);
+
+  const blueStrip2 = new THREE.Mesh(stripGeo, blueMat);
+  blueStrip2.position.set(0, bbHeight + 0.01, -startZ - holeSpacing - 0.08);
+  bbGroup3d.add(blueStrip2);
+
+  // "CIRCUIT LAB" label embossed on center
+  // (Using a thin box as label indicator since we can't do text easily)
+  const labelGeo = new THREE.BoxGeometry(2.0, 0.015, 0.12);
+  const labelMat = new THREE.MeshStandardMaterial({color:0xb0a888, roughness:0.5});
+  const label = new THREE.Mesh(labelGeo, labelMat);
+  label.position.set(0, bbHeight + 0.02, 0);
+  bbGroup3d.add(label);
+
+  scene3d.add(bbGroup3d);
+}
+
+// ── Update 3D Scene (components + wires) ──
+function update3DScene() {
+  if(!scene3d) return;
+
+  // Clear old component meshes
+  meshes3d.forEach(m => scene3d.remove(m));
+  meshes3d = [];
+  glowMeshes3d.forEach(m => scene3d.remove(m));
+  glowMeshes3d = [];
+
+  // Add components
+  components.forEach(comp => {
+    const def3d = COMP_3D[comp.type] || { color:0x888888, h:0.4, w:0.6, d:0.4, shape:'box', emissive:0x111111 };
+    let geo;
+
+    switch(def3d.shape) {
+      case 'dome':
+        // Hemisphere for LEDs
+        geo = new THREE.SphereGeometry(def3d.w/2, 16, 12, 0, Math.PI*2, 0, Math.PI/2);
+        break;
+      case 'cylinder':
+        geo = new THREE.CylinderGeometry(def3d.d/2, def3d.d/2, def3d.w, 16);
+        break;
+      case 'box':
+      default:
+        geo = new THREE.BoxGeometry(def3d.w, def3d.h, def3d.d);
+        break;
+    }
+
+    let color3d = def3d.color;
+    // Use custom LED color if set
+    if(comp.type === 'led' && comp.props.color) {
+      color3d = parseInt(comp.props.color.replace('#',''), 16);
+    }
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: color3d,
+      emissive: def3d.emissive,
+      roughness: 0.4,
+      metalness: 0.15,
+      wireframe: wireframe3d
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+
+    // Map 2D position to 3D space
+    const wsEl = document.getElementById('workspace');
+    const wsW = wsEl ? wsEl.clientWidth : 800;
+    const wsH = wsEl ? wsEl.clientHeight : 500;
+    const x3d = ((comp.x / wsW) - 0.5) * 12;
+    const z3d = ((comp.y / wsH) - 0.5) * 8;
+
+    mesh.position.set(x3d, 0.25 + def3d.h/2, z3d);
+
+    if(def3d.shape === 'cylinder') {
+      mesh.rotation.z = Math.PI/2; // Lay flat for resistors
+    }
+    if(def3d.shape === 'dome') {
+      mesh.position.y = 0.25;
+    }
+
+    mesh.rotation.y = (comp.rotation || 0) * Math.PI / 180;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene3d.add(mesh);
+    meshes3d.push(mesh);
+
+    // Component pins (2 small cylinders going into breadboard)
+    const pinGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6);
+    const pinMat = new THREE.MeshStandardMaterial({color:0x888888, metalness:0.8, roughness:0.3});
+    const pin1 = new THREE.Mesh(pinGeo, pinMat);
+    pin1.position.set(x3d - def3d.w*0.3, 0.12, z3d);
+    scene3d.add(pin1);
+    meshes3d.push(pin1);
+    const pin2 = new THREE.Mesh(pinGeo, pinMat);
+    pin2.position.set(x3d + def3d.w*0.3, 0.12, z3d);
+    scene3d.add(pin2);
+    meshes3d.push(pin2);
+
+    // LED glow sphere when simulating
+    if(simulating && (comp.type === 'led' || comp.type === 'rgbLed')) {
+      const glowGeo = new THREE.SphereGeometry(0.5, 16, 16);
+      const glowColor = comp.props.color ? parseInt(comp.props.color.replace('#',''),16) : 0xff3333;
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: glowColor, transparent:true, opacity:0.35
+      });
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.position.copy(mesh.position);
+      glow.position.y += 0.15;
+      scene3d.add(glow);
+      glowMeshes3d.push(glow);
+
+      // Point light for LED
+      const pointLight = new THREE.PointLight(glowColor, 1.5, 5);
+      pointLight.position.copy(mesh.position);
+      pointLight.position.y += 0.4;
+      scene3d.add(pointLight);
+      glowMeshes3d.push(pointLight);
+
+      // Make LED material emissive when simulating
+      mat.emissive.setHex(glowColor);
+      mat.emissiveIntensity = 0.8;
+    }
+
+    // Arduino special: add USB port, header pins, chip
+    if(comp.type === 'arduino') {
+      // USB connector
+      const usbGeo = new THREE.BoxGeometry(0.4, 0.25, 0.35);
+      const usbMat = new THREE.MeshStandardMaterial({color:0x888888, metalness:0.8, roughness:0.2});
+      const usb = new THREE.Mesh(usbGeo, usbMat);
+      usb.position.set(x3d - def3d.w*0.42, 0.25 + def3d.h/2 + 0.1, z3d);
+      scene3d.add(usb);
+      meshes3d.push(usb);
+
+      // Chip (IC)
+      const chipGeo = new THREE.BoxGeometry(0.8, 0.08, 0.35);
+      const chipMat = new THREE.MeshStandardMaterial({color:0x111111, roughness:0.5});
+      const chip = new THREE.Mesh(chipGeo, chipMat);
+      chip.position.set(x3d + 0.3, 0.25 + def3d.h/2 + 0.04, z3d);
+      scene3d.add(chip);
+      meshes3d.push(chip);
+
+      // Header pin rows
+      const headerGeo = new THREE.BoxGeometry(2.2, 0.25, 0.12);
+      const headerMat = new THREE.MeshStandardMaterial({color:0x111111, roughness:0.6});
+      const h1 = new THREE.Mesh(headerGeo, headerMat);
+      h1.position.set(x3d + 0.2, 0.25 + def3d.h/2 + 0.1, z3d - def3d.d*0.42);
+      scene3d.add(h1);
+      meshes3d.push(h1);
+      const h2 = new THREE.Mesh(headerGeo, headerMat);
+      h2.position.set(x3d + 0.2, 0.25 + def3d.h/2 + 0.1, z3d + def3d.d*0.42);
+      scene3d.add(h2);
+      meshes3d.push(h2);
+
+      // Green power LED
+      const pwrGeo = new THREE.SphereGeometry(0.05, 8, 8);
+      const pwrMat = new THREE.MeshBasicMaterial({color:0x22c55e});
+      const pwr = new THREE.Mesh(pwrGeo, pwrMat);
+      pwr.position.set(x3d - 0.8, 0.25 + def3d.h/2 + 0.05, z3d - 0.4);
+      scene3d.add(pwr);
+      meshes3d.push(pwr);
+      if(simulating) {
+        const ardLight = new THREE.PointLight(0x22c55e, 0.5, 2);
+        ardLight.position.copy(pwr.position);
+        scene3d.add(ardLight);
+        glowMeshes3d.push(ardLight);
+      }
+    }
+
+    // Motor spinning visual when simulating
+    if(simulating && comp.type === 'motor') {
+      mat.emissive.setHex(0x444444);
+      mat.emissiveIntensity = 0.3;
+    }
+  });
+
+  // Render 3D wires
+  wires.forEach(w => {
+    const bb = document.getElementById('breadboard');
+    if(!bb) return;
+
+    const from = document.querySelector(`.bb-hole[data-row="${w.from.row}"][data-col="${w.from.col}"]`);
+    const to = document.querySelector(`.bb-hole[data-row="${w.to.row}"][data-col="${w.to.col}"]`);
+    if(!from || !to) return;
+
+    const bbRect = bb.getBoundingClientRect();
+    const wsEl = document.getElementById('workspace');
+    const wsRect = wsEl.getBoundingClientRect();
+
+    const fromRect = from.getBoundingClientRect();
+    const toRect = to.getBoundingClientRect();
+
+    // Map 2D breadboard positions to 3D
+    const bbW = bbRect.width;
+    const bbH = bbRect.height;
+    const bb3dW = 9.6; // approximate 3D breadboard width
+    const bb3dD = 5.5;
+
+    const fx = ((fromRect.left + fromRect.width/2 - bbRect.left) / bbW - 0.5) * bb3dW;
+    const fz = ((fromRect.top + fromRect.height/2 - bbRect.top) / bbH - 0.5) * bb3dD;
+    const tx = ((toRect.left + toRect.width/2 - bbRect.left) / bbW - 0.5) * bb3dW;
+    const tz = ((toRect.top + toRect.height/2 - bbRect.top) / bbH - 0.5) * bb3dD;
+
+    // Wire as a tube with a raised arc
+    const wireColor = parseInt(w.color.replace('#',''), 16);
+    const midY = 0.35 + Math.sqrt((fx-tx)*(fx-tx)+(fz-tz)*(fz-tz)) * 0.08;
+
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(fx, 0.28, fz),
+      new THREE.Vector3((fx+tx)/2, midY, (fz+tz)/2),
+      new THREE.Vector3(tx, 0.28, tz)
+    );
+
+    const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.04, 8, false);
+    const wireMat = new THREE.MeshStandardMaterial({
+      color: wireColor,
+      roughness: 0.3,
+      metalness: 0.6,
+      emissive: simulating ? wireColor : 0x000000,
+      emissiveIntensity: simulating ? 0.3 : 0,
+      wireframe: wireframe3d
+    });
+
+    const wireMesh = new THREE.Mesh(tubeGeo, wireMat);
+    wireMesh.castShadow = true;
+    scene3d.add(wireMesh);
+    meshes3d.push(wireMesh);
+  });
+
+  // Update info chip
+  const info = document.getElementById('v3d-info');
+  if(info) {
+    const cCount = components.length;
+    const wCount = wires.length;
+    info.textContent = `🧊 ${cCount} ${currentLang==='ar'?'مكوّن':'component'}${cCount!==1&&currentLang==='en'?'s':''} · ${wCount} ${currentLang==='ar'?'سلك':'wire'}${wCount!==1&&currentLang==='en'?'s':''}`;
+  }
+}
+
+// ── Animation Loop ──
+let tick3d = 0;
+function start3DLoop() {
+  function animate() {
+    animFrame3d = requestAnimationFrame(animate);
+    tick3d++;
+
+    // Auto-rotate
+    if(autoRotate3d) {
+      orbit3d.theta += 0.005;
+      updateCameraPosition();
+    }
+
+    // Animate glow meshes (pulse)
+    glowMeshes3d.forEach((m, i) => {
+      if(m.isMesh) {
+        m.material.opacity = 0.2 + Math.sin(tick3d*0.06 + i) * 0.15;
+        m.scale.setScalar(1.0 + Math.sin(tick3d*0.04 + i) * 0.15);
+      }
+    });
+
+    // Animate motor rotation
+    if(simulating) {
+      meshes3d.forEach((m, i) => {
+        // Simple check: motor meshes are cylinders
+        // We'll track by checking if the component type matches
+        const cIdx = Math.floor(i / 3); // approx: each comp = mesh + 2 pins
+        if(cIdx < components.length && components[cIdx].type === 'motor' && i % 3 === 0) {
+          m.rotation.y += 0.08;
+        }
+      });
+    }
+
+    renderer3d.render(scene3d, camera3d);
+  }
+  animate();
+}
+
+// ── 3D Controls ──
+function reset3DCamera() {
+  orbit3d = { theta:Math.PI/4, phi:Math.PI/3, distance:18, target:{x:0,y:0,z:0} };
+  updateCameraPosition();
+  sparkyMsg(currentLang==='ar'
+    ? "📷 تمّت إعادة ضبط الكاميرا!"
+    : currentLang==='fr'
+    ? "📷 Caméra réinitialisée !"
+    : "📷 Camera reset!");
+}
+
+function toggle3DAutoRotate() {
+  autoRotate3d = !autoRotate3d;
+  document.getElementById('v3d-auto').classList.toggle('active', autoRotate3d);
+}
+
+function toggle3DWireframe() {
+  wireframe3d = !wireframe3d;
+  document.getElementById('v3d-wire').classList.toggle('active', wireframe3d);
+  update3DScene();
+}
+
+// ═══════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if(e.target.matches('input,textarea,select')) return;
+  if(e.key === 'r' || e.key === 'R') rotateSelected();
+  if(e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+  if(e.key === 'g' || e.key === 'G') toggleGrid();
+  if(e.key === 'Escape') closeInspector();
+  if((e.ctrlKey||e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  if((e.ctrlKey||e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); }
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  updateAllTranslations();
+  renderParts();
+  renderLessons();
+  renderBadges();
+  renderTemplates();
+  renderStats();
+}
+
+init();
+</script>
+</body>
+</html>
